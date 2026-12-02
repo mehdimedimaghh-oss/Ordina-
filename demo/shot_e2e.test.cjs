@@ -1,5 +1,5 @@
 // "Shot qualsiasi": the waiter taps it, writes which shot, € 8 each. Browser test in the demo app.
-// Needs a dish named "Shot qualsiasi" (demo: insert into menu_items(id,section,name_it,name_en,price,sort) values ('shot-qualsiasi','liquori','Shot qualsiasi','Any shot',8,99);)
+// Needs a dish named "Shot" (demo: insert into menu_items(id,section,name_it,name_en,price,sort) values ('shot','liquori','Shot','Any shot',8,99);)
 // node demo/shot_qualsiasi_e2e.test.cjs <folder for screenshots>
 const { chromium, devices } = require('playwright');
 const { execSync } = require('child_process');
@@ -22,8 +22,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.goto(A); await p.fill('#lp', 'demo'); await p.click('button[type=submit]'); await p.click('.wpick:has-text("Sara")'); for (const k of '1234') await p.click(`.keys [data-k="${k}"]`);
   await sleep(1500);
   await p.click('#tableBtn'); await p.waitForSelector(`.tg[data-t="${free}"]`); await p.click(`.tg[data-t="${free}"]`); await sleep(500);
-  const card = p.locator('.cell[data-id="shot-qualsiasi"] .card');
-  ok(/8,00/.test(await p.locator('.cell[data-id="shot-qualsiasi"]').innerText()), 'the dish is on the menu at € 8,00');
+  const card = p.locator('.cell[data-id="shot"] .card');
+  ok(/8,00/.test(await p.locator('.cell[data-id="shot"]').innerText()), 'the dish is on the menu at € 8,00');
   await card.scrollIntoViewIfNeeded(); await card.click();
   await p.waitForSelector('#customSheet:not([hidden]) #cdName');
   ok(/Quale shot|Which shot/i.test(await p.innerText('#customSheet')), 'tapping it opens "Which shot?"');
@@ -35,7 +35,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.fill('#cdName', 'Tequila'); await p.fill('#cdPrep', 'con sale e limone'); await p.click('#customSheet #cdSave'); await sleep(500);
   await card.click(); await p.waitForSelector('#customSheet:not([hidden]) #cdName');
   await p.fill('#cdName', 'Sambuca'); await p.click('#customSheet #cdSave'); await sleep(500);
-  ok((await p.locator('.cell[data-id="shot-qualsiasi"]').innerText()).includes('3'), 'the menu card shows 3 shots');
+  ok((await p.locator('.cell[data-id="shot"]').innerText()).includes('3'), 'the menu card shows 3 shots');
   // "−" on a line in the order removes that shot (Sambuca)
   if (!(await p.$('#orderSheet:not([hidden])'))) await p.click('#barBtn'); await p.waitForSelector('#orderSheet:not([hidden]) #closeBtn'); await sleep(500);
   await p.locator('#orderSheet .line.custom:has-text("Sambuca") [data-d="-1"]').click(); await sleep(500);
@@ -57,7 +57,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.click('#orderSheet [data-cov="1"]'); await sleep(500);
   await p.click('#orderSheet #closeBtn');
   for (let i = 0; i < 40 && +sql(`select count(*) from orders where day='${today}' and status='closed'`) === n0; i++) await sleep(250);
-  const saved = sql(`select string_agg(name||' x'||qty||' '||price||' '||note, ' | ' order by pos) from order_lines where order_id=(select max(id) from orders) and item_id like 'shot-qualsiasi%'`);
+  const saved = sql(`select string_agg(name||' x'||qty||' '||price||' '||note, ' | ' order by pos) from order_lines where order_id=(select max(id) from orders) and item_id like 'shot%'`);
   ok(/«Vodka».*|«Tequila»/.test(saved) && (saved.match(/ 8\.00 /g) || []).length === 2, 'saved: ' + saved);
   ok(sql(`select total from orders where id=(select max(id) from orders)`) === (16 + Number(sql("select coalesce((select value::numeric from settings where key='cover_fee'),0)"))).toFixed(2), 'order total = 2 shots € 16 + table service for 1 guest');
 

@@ -59,9 +59,9 @@
 - To change a recipe: **✎ Recipe** on the line. **−** on the menu card removes the last custom drink added.
 - The whole recipe goes to the reception, the history, the Excel file and the owner's statistics (as “Cocktail su misura” / “Analcolico su misura”).
 
-### Shot qualsiasi (any shot, € 8)
-- Tap **Shot qualsiasi** (Liquori): a small form opens. Write **which shot** (or tap *Jägermeister, Tequila, Sambuca…*), a note if needed → **Add to order · € 8,00**.
-- Every shot is its own line with its name, e.g. *Shot qualsiasi «Tequila»*. To change it: **✎ Change** on the line. To remove one: **−** on that line.
+### Shot (any shot, € 8)
+- Tap **Shot** (Liquori): a small form opens. Write **which shot** (or tap *Jägermeister, Tequila, Sambuca…*), a note if needed → **Add to order · € 8,00**.
+- Every shot is its own line with its name, e.g. *Shot «Tequila»*. To change it: **✎ Change** on the line. To remove one: **−** on that line.
 - Reception, history and Excel show which shot it was.
 
 ## For the reception
@@ -126,8 +126,8 @@ History is **never deleted automatically**. Waiters only see **today**; you see 
 Cocktail su misura is already in the menu. To add the non-alcoholic one: **Menu & prices → Soft drinks → new dish**:
 name **Analcolico su misura**, English **Tailor-made soft drink**, your price → **Add**. The app recognises every dish with “su misura” in the name and opens the recipe form.
 
-### Shot qualsiasi: add it once
-**Menu & prices → Liquori → new dish**: name **Shot qualsiasi**, English **Any shot**, price **8** → **Add**. The app recognises the words “shot” + “qualsiasi” and opens the “Which shot?” form. To change the price later, change it in Menu & prices like any dish.
+### Shot: add it once
+**Menu & prices → Liquori → new dish**: name **Shot**, English **Any shot**, price **8** → **Add**. The app recognises the name “Shot” and opens the “Which shot?” form. To change the price later, change it in Menu & prices like any dish.
 
 ### Staff schedule (Owner → Turni / Schedule)
 - Choose the month with **‹ ›** or the month field. Past months stay saved and can be opened and changed.

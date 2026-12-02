@@ -28,7 +28,8 @@ export const baseId = id => String(id).split('~')[0];
 export function customKind(m) {
   if (!m) return null;
   const s = (m.id + ' ' + m.name_it).toLowerCase();
-  if (/\bshots?\b/.test(s) && /qualsiasi|a scelta/.test(s)) return 'shot';   // "Shot qualsiasi": the waiter writes which shot
+  const nm = String(m.name_it || '').trim().toLowerCase();
+  if (/^shots?$/.test(nm) || (/\bshots?\b/.test(s) && /qualsiasi|a scelta/.test(s))) return 'shot';   // "Shot": the waiter writes which shot
   if (!/su[ -]?misura/.test(s)) return null;
   return m.section === 'cocktail' || /cocktail/.test(s) ? 'cocktail' : 'soft';
 }
