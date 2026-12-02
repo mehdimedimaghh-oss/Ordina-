@@ -28,6 +28,8 @@ export const baseId = id => String(id).split('~')[0];
 export function customKind(m) {
   if (!m) return null;
   const s = (m.id + ' ' + m.name_it).toLowerCase();
+  const nm = String(m.name_it || '').trim().toLowerCase();
+  if (/^shots?$/.test(nm) || (/\bshots?\b/.test(s) && /qualsiasi|a scelta/.test(s))) return 'shot';   // "Shot": the waiter writes which shot
   if (!/su[ -]?misura/.test(s)) return null;
   return m.section === 'cocktail' || /cocktail/.test(s) ? 'cocktail' : 'soft';
 }
@@ -302,8 +304,8 @@ function renderOrder(body, force) {
         h += `<div class="line custom${sv >= q ? ' served' : ''}"><div class="t">${esc(m.name_it)}${r.name ? ` <b class="cname">«${esc(r.name)}»</b>` : ''}<small>${esc(m.name_en)}</small></div>
         <div class="step"><button data-d="-1" data-id="${id}" aria-label="${t('oneLess')}">−</button><span class="n num">${q}</span><button data-d="1" data-id="${id}" aria-label="${t('oneMore')}">+</button></div>
         <div class="lt num">${q} × ${eur(m.price)} = <b>${eur(q * m.price)}</b></div>
-        <div class="recipe">${taste ? `<span><b>${t('cdTaste')}</b> ${getLang() === 'it' ? taste[1] : taste[2]}</span>` : ''}${r.ing ? `<span><b>${t('cdIng')}</b> ${esc(r.ing)}</span>` : ''}${r.prep ? `<span><b>${t('cdPrep')}</b> ${esc(r.prep)}</span>` : ''}${!taste && !r.ing && !r.prep ? `<span class="muted">${t('cdEmpty')}</span>` : ''}</div>
-        <div class="lx"><button class="srv${sv >= q ? ' on' : ''}" data-srv="${id}">${sv >= q ? t('served') : t('servedXY', { a: sv, b: q })}</button><button class="nb" data-edit="${id}">✎ ${t('cdEdit')}</button></div></div>`;
+        ${ck === 'shot' ? (r.prep ? `<div class="recipe"><span><b>${t('shotNoteShort')}</b> ${esc(r.prep)}</span></div>` : '') : `<div class="recipe">${taste ? `<span><b>${t('cdTaste')}</b> ${getLang() === 'it' ? taste[1] : taste[2]}</span>` : ''}${r.ing ? `<span><b>${t('cdIng')}</b> ${esc(r.ing)}</span>` : ''}${r.prep ? `<span><b>${t('cdPrep')}</b> ${esc(r.prep)}</span>` : ''}${!taste && !r.ing && !r.prep ? `<span class="muted">${t('cdEmpty')}</span>` : ''}</div>`}
+        <div class="lx"><button class="srv${sv >= q ? ' on' : ''}" data-srv="${id}">${sv >= q ? t('served') : t('servedXY', { a: sv, b: q })}</button><button class="nb" data-edit="${id}">✎ ${ck === 'shot' ? t('shotEdit') : t('cdEdit')}</button></div></div>`;
         continue;
       }
       h += `<div class="line${sv >= q ? ' served' : ''}"><div class="t">${esc(m.name_it)}<small>${esc(m.name_en)}</small></div>
@@ -363,6 +365,7 @@ function openCustom(m, editId) {
   const r = editId ? parseRecipe(tableData(n).notes[editId]) : { name: '', taste: '', ing: '', prep: '' };
   const s = sheet('customSheet'); s.querySelector('h3').textContent = m.name_it + (editId ? ' · ' + t('cdEdit') : '');
   const body = sheetBody(s);
+  if (kind === 'shot') { shotForm(m, editId, r, s, body, n); return; }
   body.innerHTML = `<div class="cdform">
     <p class="hint">${kind === 'soft' ? t('cdSoftHint') : t('cdCocktailHint')}</p>
     <label class="field">${t('cdName')}<input id="cdName" type="text" maxlength="40" autocomplete="off" placeholder="${t('cdNameEg')}" value="${esc(r.name)}"></label>
@@ -400,6 +403,33 @@ function openCustom(m, editId) {
   };
   upd(); openSheet(s);
   setTimeout(() => (kind === 'soft' && !taste ? body.querySelector('[data-taste]') : $('#cdIng', body))?.focus({ preventScroll: true }), 50);
+}
+
+// "Shot qualsiasi": one field, which shot (required), and an optional note. Saved like a custom drink: «Jägermeister» · Preparazione: …
+const SHOTS = ['Jägermeister', 'Tequila', 'Sambuca', 'Vodka', 'Limoncello', 'Rum', 'Whisky', 'Amaro', 'B-52'];
+function shotForm(m, editId, r, s, body, n) {
+  s.querySelector('h3').textContent = m.name_it + (editId ? ' · ' + t('shotEdit') : '');
+  body.innerHTML = `<div class="cdform">
+    <p class="hint">${t('shotHint')}</p>
+    <label class="field">${t('shotWhich')}<input id="cdName" type="text" maxlength="40" autocomplete="off" placeholder="${t('shotEg')}" value="${esc(r.name)}"></label>
+    <div class="cdchips">${SHOTS.map(x => `<button type="button" data-shot="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <label class="field">${t('shotNote')}<input id="cdPrep" type="text" maxlength="80" autocomplete="off" placeholder="${t('shotNoteEg')}" value="${esc(r.prep)}"></label>
+    <div class="actions"><button class="btn" data-close>${t('cancel')}</button><button class="btn primary" id="cdSave">${editId ? t('cdSave') : t('cdAdd', { p: eur(m.price) })}</button></div></div>`;
+  const nm = $('#cdName', body);
+  body.querySelectorAll('[data-shot]').forEach(b => { b.onclick = () => { nm.value = b.dataset.shot; nm.classList.remove('need'); }; });
+  $('#cdSave', body).onclick = () => {
+    const rec = { name: nm.value, taste: '', ing: '', prep: $('#cdPrep', body).value }, text = recipeText(rec);
+    if (!clean(rec.name)) { nm.classList.add('need'); nm.focus(); toast(t('shotNeed')); return; }
+    if (editId && tableData(n).items[editId]) tableOp(n, { t: 'inote', id: editId, note: text });
+    else {
+      const id = m.id + '~' + uid().slice(-6);
+      tableOp(n, { t: 'item', id, d: 1 }); tableOp(n, { t: 'inote', id, note: text });
+      toast(`+1 ${m.name_it} «${clean(rec.name)}»`, t('undo'), () => { tableOp(n, { t: 'item', id, d: -1 }); toast(t('undone')); });
+    }
+    buzz(); closeSheet(s); render();
+  };
+  openSheet(s);
+  setTimeout(() => nm.focus({ preventScroll: true }), 50);
 }
 
 const askedCovers = {};

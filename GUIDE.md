@@ -59,6 +59,11 @@
 - To change a recipe: **✎ Recipe** on the line. **−** on the menu card removes the last custom drink added.
 - The whole recipe goes to the reception, the history, the Excel file and the owner's statistics (as “Cocktail su misura” / “Analcolico su misura”).
 
+### Shot (any shot, € 8)
+- Tap **Shot** (Liquori): a small form opens. Write **which shot** (or tap *Jägermeister, Tequila, Sambuca…*), a note if needed → **Add to order · € 8,00**.
+- Every shot is its own line with its name, e.g. *Shot «Tequila»*. To change it: **✎ Change** on the line. To remove one: **−** on that line.
+- Reception, history and Excel show which shot it was.
+
 ## For the reception
 
 **Chi lavora oggi:** at the top of the reception screen you see who is on Morning (M), Middle (C), Afternoon/evening (P) and on rest (R) today, who is on shift right now and who comes next. **📅 Turni del personale** opens the whole team, this month and next month. Read only: only the owner changes the schedule (Owner → Turni); the reception screen updates by itself.
@@ -120,6 +125,9 @@ History is **never deleted automatically**. Waiters only see **today**; you see 
 ### Analcolico su misura: add it once
 Cocktail su misura is already in the menu. To add the non-alcoholic one: **Menu & prices → Soft drinks → new dish**:
 name **Analcolico su misura**, English **Tailor-made soft drink**, your price → **Add**. The app recognises every dish with “su misura” in the name and opens the recipe form.
+
+### Shot: add it once
+**Menu & prices → Liquori → new dish**: name **Shot**, English **Any shot**, price **8** → **Add**. The app recognises the name “Shot” and opens the “Which shot?” form. To change the price later, change it in Menu & prices like any dish.
 
 ### Staff schedule (Owner → Turni / Schedule)
 - Choose the month with **‹ ›** or the month field. Past months stay saved and can be opened and changed.

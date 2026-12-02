@@ -835,3 +835,4 @@ button,a,input,label,.card,.tile{touch-action:manipulation}
 .rcp-staff .rs-l{color:var(--muted);font-weight:600;white-space:nowrap}
 .rcp-staff .rs-l small{font-weight:500}
 .rcp-staff .rs-n{font-weight:700;margin-left:auto;text-align:right;min-width:0;overflow-wrap:anywhere}
+.cdform input.need{outline:2px solid var(--warn);outline-offset:2px}
