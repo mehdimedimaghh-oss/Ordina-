@@ -1,7 +1,7 @@
 // Waiter screens: menu, order, table map (tablet), today's history, stock, PIN switch.
 import { SECTIONS, TABLES, LATE_MIN, eur, eurShort, esc, $, $$, today, hhmm, ms, roomLabel, uid, dayLabel, coverAmt } from './data.js';
 import {
-  S, LS, tableRow, tableData, stockLeft, views, tableOp, submitOrder, stockSet, stockNewDay, setAlert, count,
+  S, LS, tableRow, tableData, stockLeft, views, tableOp, submitOrder, stockSet, stockNewDay, count,
   reopenOrder, deleteOrder, waiterLogin, waiterLogout, logout, openedMs, flush, reload, roofOfApp, chairsAt, moveChairs,
 } from './store.js';
 import { toast, sheet, sheetBody, openSheet, closeSheet, armed, copyText, ticketText, receptionView, buzz, printPreconto } from './ui.js';
@@ -266,8 +266,8 @@ function doSearch() {
 }
 
 // ---------- stock colors on cards ----------
-const alertN = () => Number(S.settings.stock_alert ?? 2);
-function level(n) { if (n == null) return ''; if (n <= 0) return 'out'; if (n <= alertN()) return 'warn'; return 'ok'; }
+// no orange "almost finished" any more (the owner asked): green while there is stock, red when finished
+function level(n) { if (n == null) return ''; if (n <= 0) return 'out'; return 'ok'; }
 const stockLabel = n => n <= 0 ? t('finished') : t('left', { n });
 function paintStock() {
   $$('.cell').forEach(c => {
@@ -606,9 +606,7 @@ export function syncText() {
 function renderStock() {
   const s = sheet('stockSheet'), body = sheetBody(s);
   let h = `<p class="hint">${t('stockHint')}</p>
-  <div class="legend"><span class="stk ok">${t('inStock')}</span><span class="stk warn">${t('almostFinished')}</span><span class="stk out">${t('finished')}</span></div>
-  <div class="srow"><div class="t">${t('orangeWhen')}<small>${t('almostWarn')}</small></div>
-    <div class="step"><button data-alert="-1" aria-label="${t('lower')}">−</button><span class="n num">${alertN()}</span><button data-alert="1" aria-label="${t('higher')}">+</button></div></div>`;
+  <div class="legend"><span class="stk ok">${t('inStock')}</span><span class="stk out">${t('finished')}</span></div>`;
   const stockSecs = [...SECTIONS.filter(x => x.food), ...SECTIONS.filter(x => x.bottles)];
   for (const sec of stockSecs) {
     if (sec === SECTIONS.find(x => x.bottles)) h += `<p class="hint bottlehint">${t('bottlesHint')}</p>`;
@@ -633,7 +631,6 @@ function renderStock() {
   h += `<div class="actions" style="grid-template-columns:1fr"><button class="btn" id="newCount">${t('newDayCount')}</button></div>
   <p class="status">${t('newDayHint')}</p>`;
   const keep = body.scrollTop; body.innerHTML = h; body.scrollTop = keep;
-  body.querySelectorAll('[data-alert]').forEach(b => { b.onclick = () => setAlert(Math.max(0, Math.min(10, alertN() + +b.dataset.alert))).catch(e => toast(t('needsInternet', { msg: e.message }))); });
   body.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => {
     const id = b.dataset.s, n = stockLeft(id), d = +b.dataset.d;
     if (n == null) { if (d > 0) stockSet(id, 1); return; }

@@ -2,10 +2,10 @@
 //  · Today (live): pop-up + sound + PC notification for every new order, "Charged ✓"
 //  · To charge: every order not charged yet (any day), grouped by room, "Charge all", print the room bill, stats table
 //  · History: any day (last 60 days), with "Charged ✓" too (a room often pays everything at check-out)
-import { esc, eur, $, $$, today, addDays, dayLabel, hhmm, roomLabel, ms, coverAmt } from './data.js';
+import { esc, eur, $, $$, today, addDays, dayLabel, hhmm, roomLabel, ms, coverAmt, SECTION } from './data.js';
 import { S, LS, sb, reload, markCharged, markChargedMany, logout, fetchOrders, fetchReception } from './store.js';
 import { fromServer, coversLabel } from './waiter.js';
-import { toast, printPreconto, sheet, sheetBody, openSheet } from './ui.js';
+import { toast, printPreconto, printBlock, sheet, sheetBody, openSheet } from './ui.js';
 import { t, getLang, chooseLang } from './i18n.js';
 import { buildXlsx, download } from './xlsx.js';
 import { turnInfo, shiftsOn, SHIFTS } from './schedule.js';
@@ -305,6 +305,7 @@ function draw() {
         <span class="rcp-live" id="rcpLive"></span>
         <button class="hbtn" id="rcpLang">${getLang() === 'it' ? 'EN' : 'IT'}</button>
         <button class="hbtn" id="rcpSound">${t('sound')}: ${soundOn() ? t('on') : t('off')}</button>
+        <button class="hbtn" id="rcpTot">🧮 ${t('dayTotBtn')}</button>
         <button class="hbtn" id="rcpXlsx">${t('downloadExcel')}</button>
         <button class="hbtn" id="rcpExit">${S.role === 'owner' ? '‹ ' + t('ownerDashboard') : t('logOut')}</button>
       </div>
@@ -320,6 +321,7 @@ function draw() {
   $('#rcpLang').onclick = () => chooseLang(getLang() === 'it' ? 'en' : 'it', null);
   $('#rcpSound').onclick = () => { LS.set('recvSound', !soundOn()); if (soundOn()) chime(); draw(); receptionRender(); };
   $('#rcpXlsx').onclick = exportDay;
+  $('#rcpTot').onclick = openDayTotal;
   $('#rcpExit').onclick = () => {
     if (S.role === 'owner') { leaveReception(); location.hash = '#owner'; return; }   // the owner just goes back to the dashboard
     if (confirm(t('exitRecv'))) { leaveReception(); logout(); }
@@ -403,6 +405,49 @@ function systemNote(title, body, tag) {
 }
 
 // ---------- Excel: the tab you are looking at ----------
+// ---------- "Totale preconti": every order sent on one day, added up. Extra: it only reads, it changes nothing ----------
+// Today (Oggi / Da addebitare tabs) or the day open in Storico. Reopened orders are not counted (like the day total).
+function dayTotals(list) {
+  const ok = list.filter(o => o.status === 'closed'), sum = f => ok.reduce((a, o) => a + f(o), 0);
+  const secs = {}, waiters = {};
+  for (const o of ok) {
+    for (const l of o.items) secs[l.sec || ''] = (secs[l.sec || ''] || 0) + l.qty * l.p;
+    const w = waiters[o.waiter || '—'] ||= { n: 0, tot: 0 }; w.n++; w.tot += o.total;
+  }
+  return { n: ok.length, total: sum(o => o.total), charged: sum(o => (o.chargedAt ? o.total : 0)), nTodo: ok.filter(o => !o.chargedAt).length,
+    todo: sum(o => (o.chargedAt ? 0 : o.total)), items: sum(o => o.items.reduce((a, l) => a + l.qty * l.p, 0)), cover: sum(coverAmt),
+    room: sum(o => (o.roomService ? o.roomFee || 0 : 0)), guests: sum(o => o.covers || 0), secs, waiters };
+}
+function openDayTotal() {
+  const hist = tab === 'hist', day = hist ? viewDay : today();
+  const s = sheet('rcpTotSheet', t('dayTotTitle', { d: dayLabel(day) })), body = sheetBody(s);
+  if (hist && !past) { body.innerHTML = `<p class="hint">${t('loading')}</p>`; openSheet(s); return; }
+  const x = dayTotals(hist ? past : orders());
+  const row = (a, b, cls = '') => `<div class="tot-row ${cls}"><span>${a}</span><b class="num">${b}</b></div>`;
+  const secRows = Object.entries(x.secs).sort((a, b) => b[1] - a[1]).map(([k, v]) => row(esc(SECTION[k]?.it || k || '—'), eur(v), 'sub')).join('');
+  const wRows = Object.entries(x.waiters).sort((a, b) => b[1].tot - a[1].tot).map(([k, v]) => row(`${esc(k)} <small>· ${t('ordersN', { n: v.n })}</small>`, eur(v.tot), 'sub')).join('');
+  body.innerHTML = `<div class="daytot">
+    <div class="kpi main"><small>${t('dayTotAll', { n: x.n })}</small><b class="num">${eur(x.total)}</b></div>
+    ${row(t('dayTotCharged'), eur(x.charged))}${row(t('dayTotTodo', { n: x.nTodo }), eur(x.todo), x.nTodo ? 'warn' : '')}
+    <h4>${t('dayTotWhat')}</h4>${row(t('dayTotItems'), eur(x.items))}${secRows}
+    ${x.cover ? row(t('dayTotCover', { n: x.guests }), eur(x.cover)) : ''}${x.room ? row(t('dayTotRoom'), eur(x.room)) : ''}
+    ${wRows ? `<h4>${t('dayTotWaiters')}</h4>${wRows}` : ''}
+    <p class="hint">${t('dayTotHint')}</p>
+    <div class="actions"><button class="btn" data-close>${t('close')}</button><button class="btn primary" id="dtPrint">🖨 ${t('printBill')}</button></div></div>`;
+  $('#dtPrint', body).onclick = () => {
+    const pr = (a, b) => `<tr><td></td><td>${a}</td><td class="a">${b}</td></tr>`;
+    printBlock(`<div class="pc-h"><b>Ristorante Hotel Concordia</b><span>Fugari Bistrot · Rooftop</span></div>
+      <div class="pc-t">TOTALE PRECONTI <small>${esc(day.split('-').reverse().join('/'))}</small></div>
+      <div class="pc-sep"></div><table>${pr(`Preconti inviati`, x.n)}${pr('Addebitati', eur(x.charged))}${pr(`Da addebitare (${x.nTodo})`, eur(x.todo))}</table>
+      <div class="pc-sep"></div><table>${Object.entries(x.secs).sort((a, b) => b[1] - a[1]).map(([k, v]) => pr(esc(SECTION[k]?.it || k || '—'), eur(v))).join('')}
+      ${x.cover ? pr(`Servizio al tavolo (${x.guests} ospiti)`, eur(x.cover)) : ''}${x.room ? pr('Servizio in camera', eur(x.room)) : ''}</table>
+      <div class="pc-sep"></div><table>${Object.entries(x.waiters).map(([k, v]) => pr(`${esc(k)} · ${v.n} ordini`, eur(v.tot))).join('')}</table>
+      <div class="pc-tot"><span>TOTALE GIORNO</span><b>${eur(x.total)}</b></div>
+      <p class="pc-f">Documento non fiscale · solo riepilogo interno</p>`);
+  };
+  openSheet(s);
+}
+
 function exportDay() {
   const rows = [['Data / Date', 'Ora / Time', 'Tavolo', 'Cliente', 'Edificio', 'Camera', 'Ordine / Items', 'Serv. camera', 'Note', 'Coperti', 'Servizio al tavolo €', 'Totale €', 'Cameriere', 'Stato', 'Addebitato / Charged']];
   const name = tab === 'hist' ? viewDay : tab === 'todo' ? 'da_addebitare_' + today() : today();

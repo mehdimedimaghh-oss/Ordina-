@@ -33,7 +33,7 @@
 
 **Colors on the map and on dishes**
 - Table **gold** = open order. **Orange border** = the table is waiting for **20 minutes or more**.
-- Dish **green** = in stock · **orange** = almost finished · **red** = finished (ask the kitchen).
+- Dish **green** = in stock · **red** = finished (ask the kitchen). There is no orange any more.
 
 **End of the meal**
 - Tap **Send to reception**. The order is saved in History and copied (you can paste it in a message).
@@ -85,6 +85,7 @@
   - **To charge** — every order **not charged yet, of every day**, grouped by **room**. The red number = how many. At check-out: type the room (e.g. *202*) in the search box → you see everything that room ate, all days, and the total → **Print** (a clean summary for the guest) → **Charge all ✓**. Orders without a room are at the bottom. On top: a small table **Charged / To charge** for today, yesterday, 7 days, 60 days.
   - **History** — any day of the last 60 days (‹ › or tap the date). You can tick **Charged ✓** there too.
 - Ticked by mistake? **Undo charged** under the order.
+- **🧮 Totale preconti** (top) = everything sent to reception that day, added up: total, charged / to charge, what was sold (per section, table service, room service) and per waiter. On *Today* it is today; on *History* it is the day you are looking at. **Stampa** prints it. It only reads: it changes nothing.
 - **Download Excel** = all the orders of the day you are looking at.
 - **Sound: On/Off** and **IT/EN** are at the top.
 - **Log out** at the top right closes the reception screen on this PC.

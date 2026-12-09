@@ -836,3 +836,8 @@ button,a,input,label,.card,.tile{touch-action:manipulation}
 .rcp-staff .rs-l small{font-weight:500}
 .rcp-staff .rs-n{font-weight:700;margin-left:auto;text-align:right;min-width:0;overflow-wrap:anywhere}
 .cdform input.need{outline:2px solid var(--warn);outline-offset:2px}
+.daytot{display:grid;gap:8px}
+.daytot h4{margin:10px 0 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tot-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tot-row.sub{padding-left:14px;font-size:14px;color:var(--muted)}
+.tot-row.warn b{color:var(--warn)}

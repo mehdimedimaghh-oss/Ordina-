@@ -112,4 +112,14 @@ export function printPreconto(o) {
   setTimeout(() => { try { window.print(); } catch { /* ignore */ } setTimeout(() => { if (document.getElementById('printArea') === el) done(); }, 60000); }, 50);
 }
 
+// print any block with the same layout as the preconto (used by the reception's day total)
+export function printBlock(inner) {
+  $('#printArea')?.remove();
+  const el = document.createElement('div'); el.id = 'printArea'; el.innerHTML = `<div class="pc">${inner}</div>`;
+  document.body.appendChild(el); document.body.classList.add('printing');
+  const done = () => { document.body.classList.remove('printing'); el.remove(); removeEventListener('afterprint', done); };
+  addEventListener('afterprint', done);
+  setTimeout(() => { try { window.print(); } catch { /* ignore */ } setTimeout(() => { if (document.getElementById('printArea') === el) done(); }, 60000); }, 50);
+}
+
 export function buzz() { try { navigator.vibrate && navigator.vibrate(12); } catch { /* ignore */ } }
