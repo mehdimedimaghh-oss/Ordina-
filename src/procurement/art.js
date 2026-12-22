@@ -68,6 +68,11 @@ const fatti = (title, sub, food) => svg(r(6, 10, 88, 82, '#fbf9f3', 16, line) + 
   `<path d="M42 24 Q44 13 54 13 Q64 13 66 24 Z" fill="#e89a2c"/>` + t(50, 37, 'Fatti per te', 12, '#4a2030', 'font-style="italic"') + t(50, 48, title, 9, '#8c2440') + t(50, 56, sub, 7, '#8c2440') + food);
 
 const ART = [
+  [/edam/i, svg(r(27, 3, 46, 94, '#f8f1dd', 4, line) + `<path d="M27 26 Q50 16 73 26 L73 56 Q50 46 27 58 Z" fill="#86b34a"/><path d="M27 26 L40 18 L52 25 L62 19 L73 26 Q50 16 27 26 Z" fill="#6c86ad"/>` +
+    t(50, 13, 'Bayernland', 8, '#1673c4') + disc(50, 39, 14, 6, '#a52a2a') + disc(50, 35, 10, 5, '#fff') + c(56, 32, 3.5, '#222') +
+    t(50, 68, 'edam', 17, '#1f2f66', 'font-style="italic"') + t(50, 76, 'A FETTE', 6.5, '#1f2f66') + r(31, 80, 38, 4, '#f2cf4e', 2) + r(31, 85, 38, 3, '#c9412f', 1) + r(31, 89, 38, 4, '#f2cf4e', 2))],
+  [/^ricotta$/i, svg(c(28, 50, 22, '#fbfbf8', line) + c(72, 50, 22, '#fbfbf8', line) + r(4, 26, 92, 48, '#3db3a6', 3) + t(33, 40, 'GRANAROLO', 8.5, '#fff') +
+    t(33, 55, 'Ricottine', 11.5, '#fff') + t(33, 66, 'Fresche', 11.5, '#fff') + `<path d="M62 74 L78 50 L86 56 L72 74 Z" fill="#c98f3e"/>` + c(79, 45, 11, '#f7f3ea') + c(86, 37, 5, '#e9d58a'))],
   [/^tovaglioli/i, svg(r(8, 10, 84, 80, '#96755a', 3, line) + `<path d="M8 13 Q8 10 11 10 L89 10 Q92 10 92 13 L92 53 q-7 8 -14 1 q-6 9 -14 1 q-7 9 -14 0 q-7 9 -14 0 q-7 8 -14 0 q-7 7 -14 -2 Z" fill="#7db8ea"/>` +
     [[36, 29, 14], [50, 24, 16], [64, 29, 14], [42, 38, 13], [58, 38, 13]].map(([x, y, radius]) => c(x, y, radius, '#f8f1dc')).join('') + t(50, 37, 'Nuvolì', 17, '#1f2f7a') +
     t(50, 67, 'TOVAGLIOLI SOFT', 7.5, '#fff') + t(50, 78, '38×38 cm · 40 pz', 7, '#fff'))],
@@ -84,7 +89,7 @@ const ART = [
   [/^prosciutto (cotto|affettato)/i, tray('#e79a94', '', 'COTTO')],
   [/^mortadella/i, tray('#dc9295', dots([[32, 62], [68, 68], [40, 76], [62, 80], [29, 45], [72, 50], [55, 70], [34, 33], [68, 34]], '#fbeee9', 2.6), 'MORTADELLA')],
   [/^salame/i, tray('#9b3b3f', dots([[31, 62], [38, 73], [47, 81], [58, 77], [69, 68], [73, 52], [28, 47], [33, 34], [66, 33], [61, 68], [45, 70], [72, 40]], '#f3dcd2', 2), 'SALAME')],
-  [/^tacchino/i, tray('#e3b4a4', '', '')],
+  [/^tacchino/i, tray('#e3b4a4', '', 'TACCHINO')],
   [/^carta mani/i, svg(`<path d="M28 22 L28 82 A28 10 0 0 0 84 82 L84 22 Z" fill="#fbfbfa" ${line}/>` + disc(56, 22, 28, 10, '#fff', line) + disc(56, 22, 9, 3.5, '#a9a9a9') +
     `<path d="M10 36 Q34 34 56 30 L60 88 Q38 90 18 88 Q17 60 10 36 Z" fill="#f4f3f4" ${line}/><path d="M10 36 Q17 60 18 88" stroke="#9aa0a8" stroke-width="1.5" stroke-dasharray="2 2" fill="none"/>`)],
   [/soia/i, svg(r(28, 12, 44, 84, '#f7f3e6', 3, line) + `<path d="M28 12 L72 12 L72 18 L50 24 L28 34 Z" fill="#c5533f"/><path d="M52 12 L72 12 L72 26 Z" fill="#7cb53c"/>` + r(42, 4, 16, 9, '#fff', 2, line) +
