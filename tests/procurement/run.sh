@@ -28,3 +28,17 @@ if [ -n "${SEED:-}" ]; then
   "${P[@]}" -c "select s.name, count(*) as products from procurement.product_supplier_relationships r join procurement.suppliers s on s.id = r.supplier_id group by 1 order by 1"
 fi
 "${P[@]}" < tests/procurement/access.test.sql
+# browser test (needs: npm i --no-save pg, and playwright). UI=1 SEED=your-catalogue.sql bash tests/procurement/run.sh
+if [ -n "${UI:-}" ]; then
+  "${P[@]}" -q <<'SQL'
+insert into auth.users(id, email) values ('00000000-0000-0000-0000-0000000000b1','buyer@test.local'), ('00000000-0000-0000-0000-0000000000a1','owner@test.local'),
+  ('00000000-0000-0000-0000-0000000000c1','staff@test.local'), ('00000000-0000-0000-0000-0000000000e1','nobody@test.local');
+insert into public.app_users values ('00000000-0000-0000-0000-0000000000a1','owner'), ('00000000-0000-0000-0000-0000000000c1','staff');
+insert into procurement.access(user_id) values ('00000000-0000-0000-0000-0000000000b1');
+SQL
+  export TEST_DB="postgresql://postgres@localhost:55433/postgres?host=$DIR"
+  npx vite --config tests/procurement/ui/vite.config.js >"$DIR/vite.log" 2>&1 & VITE=$!
+  for _ in $(seq 40); do curl -s -o /dev/null http://localhost:5198/ && break; sleep 0.5; done
+  rc=0; NODE_PATH="$(npm root -g)" node tests/procurement/ui/flow.test.cjs || rc=$?
+  kill "$VITE"; exit $rc
+fi

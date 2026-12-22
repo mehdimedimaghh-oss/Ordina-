@@ -19,6 +19,7 @@ export const LS = {
 
 export const S = {
   session: null, role: LS.get('role', null), email: LS.get('email', ''),
+  buyer: LS.get('buyer', false),   // is this login on the private Procurement list? (the database decides what it can see)
   menu: LS.get('menu', []), waiters: LS.get('waiters', []), settings: LS.get('settings', { stock_alert: 2, room_fee: 10 }),
   server: LS.get('tables', {}), stock: LS.get('stock', {}), today: LS.get('today', []),
   queue: LS.get('queue', []), waiter: LS.get('waiter', null),
@@ -302,7 +303,7 @@ export async function start() {
   S.ready = true;
   sb.auth.onAuthStateChange((ev, session) => {
     S.session = session;
-    if (ev === 'SIGNED_OUT') { S.role = null; emit(); }
+    if (ev === 'SIGNED_OUT') { S.role = null; S.buyer = false; emit(); }
   });
   if (S.session) afterLogin();   // role is remembered, so this also works offline
   addEventListener('online', () => { S.online = true; sb.realtime.connect(); flush(); loadAll(); emit(); });
@@ -319,9 +320,19 @@ export async function start() {
 async function afterLogin() {
   S.email = S.session.user.email; LS.set('email', S.email);
   const { data, error } = await sb.from('app_users').select('role').eq('user_id', S.session.user.id).maybeSingle();
-  if (!error) { S.role = data?.role || 'none'; LS.set('role', S.role); }
+  if (!error) {
+    const role = data?.role || 'none';
+    // only a login without a staff role can be the procurement one: staff and reception are never asked
+    S.buyer = role === 'none' && await isBuyerLogin(); LS.set('buyer', S.buyer);
+    S.role = role; LS.set('role', S.role);
+  }
   if (S.role === 'owner' || S.role === 'staff' || S.role === 'reception') { subscribe(); loadAll(); flush(); }
   emit();
+}
+
+async function isBuyerLogin() {
+  try { const { data, error } = await sb.schema('procurement').rpc('is_listed'); return !error && data === true; }
+  catch { return false; }   // not installed: the app behaves as before
 }
 
 export async function login(email, password) {
@@ -333,7 +344,7 @@ export async function login(email, password) {
   }
   S.session = data.session;
   await afterLogin();
-  if (S.role === 'none') throw new Error(t('errNoRole'));
+  if (S.role === 'none' && !S.buyer) throw new Error(t('errNoRole'));
 }
 
 export async function logout() {

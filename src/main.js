@@ -21,6 +21,7 @@ function screenFor() {
   if (!configured) return 'setup';
   if (!S.ready) return 'loading';
   if (!S.session) return 'login';
+  if (S.buyer && S.role === 'none') return 'procurement';
   if (S.role !== 'owner' && S.role !== 'staff' && S.role !== 'reception') return S.role ? 'norole' : 'loading';
   if (S.role === 'reception') return 'reception';
   if (location.hash === '#reception' && S.role === 'owner') return 'reception';   // the owner can open the reception screen too
@@ -48,6 +49,12 @@ function route() {
     $('#lo').onclick = logout;
   }
   else if (s === 'owner') mountOwner(app);
+  else if (s === 'procurement') {
+    app.innerHTML = gate(`<p class="hint" style="text-align:center">${t('loading')}</p>`);
+    // a separate file, downloaded only by this login
+    import('./procurement/procurement.js').then(m => { if (mounted === 'procurement') m.mountProcurement(app); })
+      .catch(() => { mounted = ''; app.innerHTML = gate(`<p class="hint" style="text-align:center">Connessione assente · No connection</p>`); });
+  }
   else if (s === 'reception') mountReception(app);
   else mountWork(app);
 }

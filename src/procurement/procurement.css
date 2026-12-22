@@ -1,0 +1,16 @@
+.pr-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.pr-tools .pr-search{grid-column:1/-1}
+.pr-tools input,.pr-tools select,.pr select,#prSheet select{min-height:48px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
+.pr-tools .btn{grid-column:1/-1}
+.pr-row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;min-height:60px}
+.pr-row small{display:block;color:var(--muted);font-size:13px}
+.pr-row em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:4px 8px;white-space:nowrap}
+.pr-row.off{opacity:.55}
+.pr-todo{text-align:left}
+.pr-gap{margin-top:12px}
+.pr-key{font-family:ui-monospace,monospace;font-size:16px;word-break:break-all;text-align:center;user-select:all}
+.pr-link{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:inherit;margin:12px 0}
+.pr-qr{margin:12px 0}
+.pr-qr img{display:block;width:200px;height:200px;margin:8px auto;background:#fff;padding:8px}
+#prSheet h4{margin:16px 0 8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+#prSheet .tog{display:flex;gap:10px;align-items:center;min-height:44px;margin-bottom:8px}

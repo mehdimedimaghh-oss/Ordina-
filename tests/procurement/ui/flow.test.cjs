@@ -1,0 +1,66 @@
+// Phone-sized browser test of sign-in, authenticator code and catalogue editing. Started by run-ui.sh.
+const { chromium, devices } = require('playwright');
+const { execFileSync } = require('node:child_process');
+const sql = q => execFileSync('psql', ['-X', process.env.TEST_DB, '-tAc', q]).toString().trim();
+let passed = 0, failed = 0;
+const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FAIL', m); };
+
+(async () => {
+  const b = await chromium.launch();
+  const open = async email => {
+    const ctx = await b.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, locale: 'it-IT' });
+    const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto('http://localhost:5198/');
+    await page.click('[data-k=owner]'); await page.fill('#le', email); await page.fill('#lp', 'x'); await page.click('#lf button[type=submit]');
+    return { page, errors, ctx };
+  };
+  const shot = (p, n) => process.env.SHOTS && p.screenshot({ path: `${process.env.SHOTS}/${n}.png` });
+
+  console.log('Other logins');
+  for (const who of ['owner@test.local', 'staff@test.local']) {
+    const { page, ctx } = await open(who); await page.waitForTimeout(1500);
+    ok(!/Acquisti|Purchasing/.test(await page.content()), `${who}: sees nothing about purchasing`);
+    await page.goto('http://localhost:5198/#acquisti'); await page.waitForTimeout(800);
+    ok(!(await page.$('#pBody, #pIn, #pGo')), `${who}: typing the address opens nothing`);
+    await ctx.close();
+  }
+  { const { page, ctx } = await open('nobody@test.local'); await page.waitForTimeout(1500);
+    ok(!(await page.$('#pBody, #pIn, #pGo')), 'a login without role and not listed stays out'); await ctx.close(); }
+
+  console.log('Buyer');
+  const { page, errors } = await open('buyer@test.local');
+  await page.waitForSelector('#pGo'); await shot(page, '1-setup'); await page.click('#pGo');
+  await page.waitForSelector('#pKey'); ok((await page.textContent('#pKey')) === 'TESTSECRET', 'first time: shows the key to add to the authenticator');
+  ok(!(await page.$('#pBody')), 'no data before the code');
+  await page.fill('#pIn', '000000'); await page.click('#pCode button'); await page.waitForFunction(() => document.querySelector('#pErr')?.textContent);
+  ok(!(await page.$('#pBody')), 'wrong code is refused');
+  await page.fill('#pIn', '123456'); await page.click('#pCode button'); await page.waitForSelector('.pr-todo'); await shot(page, '2-today');
+  ok(true, 'right code opens Today');
+  await page.click('[data-tab=products]'); await page.waitForSelector('.pr-row'); const all = await page.$$eval('.pr-row', r => r.length);
+  ok(all === Number(sql('select count(*) from procurement.products')), `all products listed (${all})`);
+  await page.fill('#pq', 'latte intero'); await shot(page, '3-products');
+  await page.click('.pr-row'); await page.fill('#fPack', '6'); await page.selectOption('#fBuy', 'pack'); await page.fill('#fMin', '2,5');
+  await shot(page, '4-product'); await page.click('#pf button.primary'); await page.waitForFunction(() => document.querySelector('#prSheet').hidden);
+  ok(sql("select stock_per_purchase_unit || ' ' || purchase_unit from procurement.product_supplier_relationships r join procurement.products p on p.id = r.product_id where p.name_it = 'Latte intero'") === '6.000 pack', 'package size saved');
+  ok(sql("select minimum_stock || ' ' || normal_quantity || ' ' || strategy from procurement.reorder_rules r join procurement.products p on p.id = r.product_id where p.name_it = 'Latte intero'") === '2.500 8.000 frequency', 'comma number saved, existing rule kept');
+  await page.click('.pr-row'); await page.fill('#fPack', 'sei'); await page.click('#pf button.primary');
+  ok(/numero/.test(await page.textContent('#fErr')), 'a wrong number is refused');
+  await page.click('#prSheet [data-close]');
+  await page.click('#padd'); await page.fill('#fName', 'Prodotto di prova');
+  await page.selectOption('#fCat', sql("select id from procurement.categories where department_code = 'restaurant' limit 1"));
+  const offered = await page.$$eval('#fSup option', o => o.map(x => x.textContent));
+  ok(offered.join('|') === 'Nessun fornitore|GIOA', 'restaurant product: only the restaurant supplier is offered');
+  await page.selectOption('#fSup', { label: 'GIOA' }); await page.click('#pf button.primary'); await page.waitForFunction(() => document.querySelector('#prSheet').hidden);
+  ok(sql("select count(*) from procurement.product_supplier_relationships r join procurement.products p on p.id = r.product_id where p.name_it = 'Prodotto di prova'") === '1', 'new product saved with its supplier');
+  await page.click('[data-tab=suppliers]'); await page.click('.pr-row:has-text("FAIC")'); await page.fill('#cWa', '+39 333 000 0000'); await page.click('#sf button.primary');
+  await page.waitForFunction(() => document.querySelector('#prSheet').hidden); await shot(page, '5-suppliers');
+  ok(sql("select whatsapp from procurement.supplier_contacts") === '+393330000000', 'WhatsApp number saved');
+  await page.reload(); await page.waitForSelector('.pr-todo'); ok(true, 'reload stays signed in without asking the code again');
+  ok(!(await page.evaluate(() => Object.keys(localStorage).some(k => /Latte|FAIC|3930000/.test(localStorage[k])))), 'no procurement data kept on the device');
+  await page.click('#pOut'); await page.waitForSelector('#lf'); ok(true, 'log out returns to the sign-in screen');
+  await page.click('[data-k=owner]'); await page.fill('#le', 'buyer@test.local'); await page.fill('#lp', 'x'); await page.click('#lf button[type=submit]');
+  await page.waitForSelector('#pIn'); ok(!(await page.$('#pBody')), 'next sign-in asks the code again');
+  ok(errors.length === 0, 'no page errors ' + errors.join(' · '));
+  await b.close();
+  console.log(`${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e.message); process.exit(1); });

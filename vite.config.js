@@ -6,7 +6,7 @@ export default defineConfig({
     rollupOptions: {
       // the 3D rooftop (Three.js) is a separate file, downloaded only when the owner opens it
       // (only a name: grouping is left to the bundler, so shared app code never moves into the 3D file)
-      output: { chunkFileNames: c => (c.moduleIds.some(id => id.includes('node_modules/three') || id.includes('/src/rooftop/')) ? 'assets/rooftop-[hash].js' : 'assets/[name]-[hash].js') },
+      output: { chunkFileNames: c => (c.moduleIds.some(id => id.includes('/src/procurement/')) ? 'assets/procurement-[hash].js' : c.moduleIds.some(id => id.includes('node_modules/three') || id.includes('/src/rooftop/')) ? 'assets/rooftop-[hash].js' : 'assets/[name]-[hash].js') },
     },
   },
   plugins: [
@@ -33,7 +33,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
-        globIgnores: ['**/rooftop-*.js', 'rooftop/**'],   // waiters' devices don't download the 3D part or the guests' rooftop menu
+        globIgnores: ['**/rooftop-*.js', 'rooftop/**', '**/procurement-*'],   // waiters' devices don't download the 3D part or the guests' rooftop menu
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/rooftop/],   // /rooftop/ is the guests' QR menu, not the staff app
         // never cache the database: orders must always be live
