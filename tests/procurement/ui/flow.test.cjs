@@ -36,6 +36,12 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   ok(!(await page.$('#pBody')), 'wrong code is refused');
   await page.fill('#pIn', '123456'); await page.click('#pCode button'); await page.waitForSelector('.pr-item');
   ok(true, 'right code opens the Order screen');
+  const heads = await page.locator('#olist h3').allTextContents();
+  ok(heads.slice(0, 4).join('|') === 'Latte, yogurt e burro|Formaggi|Salumi e affettati|Carne, pollo e pesce', 'similar food is grouped first');
+  const names = await page.locator('.pr-item b').allTextContents();
+  ok(names.slice(0, 4).join('|') === 'Latte intero|Yogurt bianco|Yogurt misto|Burro', 'milk, yogurt and butter one under the other');
+  ok(names.slice(7, 9).join('|') === 'Prosciutto affettato|Mortadella affettata', 'cold cuts together');
+  ok(names.length === 66, 'every product is still on the list');
   const pick = n => page.click(`.pr-pick:has-text("${n}")`);
   await pick('Latte intero'); await pick('Coca-Cola Zero'); await pick('Fanta'); await shot(page, '6-list');
   const fanta = page.locator('.pr-item', { hasText: 'Fanta' });

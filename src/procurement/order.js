@@ -32,6 +32,22 @@ const rows = d => {
     return { p, cat: cat[p.category_id], link, sup: d.suppliers.find(s => s.id === link?.supplier_id), rule: d.rules.find(r => r.product_id === p.id) };
   });
 };
+// shelves of the order list: similar food together, whoever sells it. Anything else goes under its category.
+// Each pattern is also the order inside its group.
+const GROUPS = [
+  ['Latte, yogurt e burro', [/^latte/i, /^yogurt/i, /^burro/i]],
+  ['Formaggi', [/philadelphia/i, /formagg/i]],
+  ['Salumi e affettati', [/prosciutto/i, /mortadella/i, /salame/i, /speck/i, /bresaola/i, /tacchino/i]],
+  ['Carne, pollo e pesce', [/^carne/i, /^pollo/i, /^pesce/i]]];
+export function shelves(items) {
+  const out = new Map(GROUPS.map(([name]) => [name, []]));
+  const place = x => GROUPS.find(([, re]) => re.some(r => r.test(x.p.name_it)));
+  const rank = x => (place(x) ? place(x)[1].findIndex(r => r.test(x.p.name_it)) : 0);
+  for (const x of items) { const name = place(x)?.[0] || x.cat.name_it; if (!out.has(name)) out.set(name, []); out.get(name).push(x); }
+  for (const list of out.values()) list.sort((a, b) => rank(a) - rank(b) || a.p.name_it.localeCompare(b.p.name_it, 'it'));
+  const fixed = GROUPS.map(([name]) => name);
+  return [...out].filter(([, l]) => l.length).sort(([a], [b]) => (fixed.indexOf(a) + 1 || 99) - (fixed.indexOf(b) + 1 || 99) || a.localeCompare(b, 'it'));
+}
 // usual amount (in stock units) when known, otherwise 1 purchase unit
 const first = x => (x.rule?.normal_quantity && x.p.stock_unit ? { n: Number(x.rule.normal_quantity), u: x.p.stock_unit } : { n: 1, u: x.link?.purchase_unit || x.p.stock_unit || '' });
 
@@ -47,9 +63,8 @@ export function orderScreen(body, ctx) {
   const draw = () => {
     const s = q.trim().toLowerCase();
     const shown = all.filter(x => x.sup && (!s || x.p.name_it.toLowerCase().includes(s)) && (!dep || x.cat.department_code === dep));
-    $('#olist', body).innerHTML = ctx.data.suppliers.map(sup => {
-      const mine = shown.filter(x => x.sup.id === sup.id); if (!mine.length) return '';
-      return `<h3 class="pr-sup">${esc(sup.name)}</h3>` + mine.map(x => { const it = list[x.p.id];
+    $('#olist', body).innerHTML = shelves(shown).map(([group, mine]) => {
+      return `<h3 class="pr-sup">${esc(group)}</h3>` + mine.map(x => { const it = list[x.p.id];
         return `<div class="pr-item${it ? ' on' : ''}" data-id="${x.p.id}"><button class="pr-pick" aria-pressed="${!!it}">${picture(ctx.data, x.p, x.cat.name_it)}<span><b>${esc(x.p.name_it)}</b><small>${esc(x.sup.name)}</small></span><i>${it ? '✓' : '+'}</i></button>${it ? `<div class="pr-qty">
           <button data-step="-1" aria-label="${L('Less', 'Meno')}">−</button><input inputmode="decimal" value="${fmt(it.n)}" aria-label="${L('Quantity', 'Quantità')}"><button data-step="1" aria-label="${L('More', 'Più')}">+</button>
           <select aria-label="${L('Unit', 'Unità')}"><option value="">${L('no unit', 'senza unità')}</option>${Object.entries(IT).map(([k, v]) => `<option value="${k}" ${k === it.u ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></div>` : ''}</div>`; }).join('');
