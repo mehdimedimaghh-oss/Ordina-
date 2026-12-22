@@ -55,8 +55,8 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000e1', 'aal2');      selec
 select pg_temp.login('00000000-0000-0000-0000-0000000000c1', 'aal2');      select pg_temp.locked_out('staff');                  reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000000d1', 'aal2');      select pg_temp.locked_out('reception');              reset role;
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1', 'aal2');      select pg_temp.locked_out('another owner');          reset role;
-select pg_temp.login('00000000-0000-0000-0000-0000000000b1', 'aal1');      select pg_temp.locked_out('buyer WITHOUT the code');
-select pg_temp.ok('buyer without the code: app can tell it must ask for it', procurement.is_listed() and not procurement.is_buyer()); reset role;
+select pg_temp.login('00000000-0000-0000-0000-0000000000b1', 'aal1');
+select pg_temp.ok('buyer with password only: allowed in', procurement.is_buyer() and (select count(*) from procurement.products) >= 2); reset role;
 
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1', 'aal2');
 select pg_temp.ok('buyer with code: reads', (select count(*) from procurement.products) >= 2);

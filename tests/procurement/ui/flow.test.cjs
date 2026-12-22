@@ -1,4 +1,4 @@
-// Phone-sized browser test of sign-in, authenticator code and catalogue editing. Started by run-ui.sh.
+// Phone-sized browser test of sign-in and catalogue editing. Started by run-ui.sh.
 const { chromium, devices } = require('playwright');
 const { execFileSync } = require('node:child_process');
 const sql = q => execFileSync('psql', ['-X', process.env.TEST_DB, '-tAc', q]).toString().trim();
@@ -29,13 +29,7 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
 
   console.log('Buyer');
   const { page, errors } = await open('buyer@test.local');
-  await page.waitForSelector('#pGo'); await shot(page, '1-setup'); await page.click('#pGo');
-  await page.waitForSelector('#pKey'); ok((await page.textContent('#pKey')) === 'TESTSECRET', 'first time: shows the key to add to the authenticator');
-  ok(!(await page.$('#pBody')), 'no data before the code');
-  await page.fill('#pIn', '000000'); await page.click('#pCode button'); await page.waitForFunction(() => document.querySelector('#pErr')?.textContent);
-  ok(!(await page.$('#pBody')), 'wrong code is refused');
-  await page.fill('#pIn', '123456'); await page.click('#pCode button'); await page.waitForSelector('.pr-item');
-  ok(true, 'right code opens the Order screen');
+  await page.waitForSelector('.pr-item'); ok(!(await page.$('#pIn, #pGo')), 'password alone opens the Order screen');
   const heads = await page.locator('#olist h3').allTextContents();
   ok(heads.slice(0, 4).join('|') === 'Latte, yogurt e burro|Formaggi|Salumi e affettati|Succhi di frutta', 'similar food is grouped first, hidden meat is gone');
   const names = await page.locator('.pr-item b').allTextContents();
@@ -99,11 +93,11 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   await page.click('[data-tab=suppliers]'); await page.click('.pr-row:has-text("FAIC")'); await page.fill('#cWa', '+39 333 000 0000'); await page.click('#sf button.primary');
   await page.waitForFunction(() => document.querySelector('#prSheet').hidden); await shot(page, '5-suppliers');
   ok(sql("select whatsapp from procurement.supplier_contacts") === '+393330000000', 'WhatsApp number saved');
-  await page.reload(); await page.waitForSelector('.pr-item'); ok(true, 'reload stays signed in without asking the code again');
+  await page.reload(); await page.waitForSelector('.pr-item'); ok(true, 'reload stays signed in');
   ok(!(await page.evaluate(() => Object.keys(localStorage).some(k => /Latte|FAIC|3930000/.test(localStorage[k])))), 'no procurement data kept on the device');
   await page.click('#pOut'); await page.waitForSelector('#lf'); ok(true, 'log out returns to the sign-in screen');
   await page.click('[data-k=owner]'); await page.fill('#le', 'buyer@test.local'); await page.fill('#lp', 'x'); await page.click('#lf button[type=submit]');
-  await page.waitForSelector('#pIn'); ok(!(await page.$('#pBody')), 'next sign-in asks the code again');
+  await page.waitForSelector('.pr-item'); ok(!(await page.$('#pIn')), 'next sign-in asks no code');
   ok(errors.length === 0, 'no page errors ' + errors.join(' · '));
   await b.close();
   console.log(`${passed} passed, ${failed} failed`); process.exit(failed ? 1 : 0);

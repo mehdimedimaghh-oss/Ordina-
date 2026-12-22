@@ -25,7 +25,7 @@ export const removeImage = product_id => must(db().from('product_images').delete
 export const remove = (table, id) => must(db().from(table).delete().eq('id', id));
 
 // ---------- second factor (authenticator app) ----------
-export const level = () => mfa(sb.auth.mfa.getAuthenticatorAssuranceLevel());
+export const isBuyer = () => mfa(sb.schema('procurement').rpc('is_buyer'));
 export const factors = () => mfa(sb.auth.mfa.listFactors());
 export const verifyCode = (factorId, code) => mfa(sb.auth.mfa.challengeAndVerify({ factorId, code }));
 export async function newFactor() {

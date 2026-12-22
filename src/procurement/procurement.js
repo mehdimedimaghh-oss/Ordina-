@@ -1,4 +1,4 @@
-// Private module: authenticator code first, then the screens.
+// Private module: the screens, after the authenticator code if the database still asks for one.
 import './procurement.css';
 import { $, $$, esc } from '../data.js';
 import { logout } from '../store.js';
@@ -13,7 +13,7 @@ let tab = 'order';
 
 export async function mountProcurement(app) {
   try {
-    if ((await api.level()).currentLevel === 'aal2') return await shell(app);
+    if (await api.isBuyer()) return await shell(app);
     const f = ((await api.factors()).totp || [])[0];
     if (f) codeScreen(app, f.id); else setupScreen(app);
   } catch (e) { fail(app, e); }
