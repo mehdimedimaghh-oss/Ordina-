@@ -37,11 +37,13 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   await page.fill('#pIn', '123456'); await page.click('#pCode button'); await page.waitForSelector('.pr-item');
   ok(true, 'right code opens the Order screen');
   const heads = await page.locator('#olist h3').allTextContents();
-  ok(heads.slice(0, 4).join('|') === 'Latte, yogurt e burro|Formaggi|Salumi e affettati|Carne, pollo e pesce', 'similar food is grouped first');
+  ok(heads.slice(0, 4).join('|') === 'Latte, yogurt e burro|Formaggi|Salumi e affettati|Succhi di frutta', 'similar food is grouped first, hidden meat is gone');
   const names = await page.locator('.pr-item b').allTextContents();
   ok(names.slice(0, 4).join('|') === 'Latte intero|Yogurt bianco|Yogurt misto|Burro', 'milk, yogurt and butter one under the other');
-  ok(names.slice(7, 9).join('|') === 'Prosciutto affettato|Mortadella affettata', 'cold cuts together');
-  ok(names.length === 66, 'every product is still on the list');
+  ok(names.join('|').includes('Prosciutto affettato|Mortadella affettata'), 'cold cuts together');
+  ok(names.join('|').includes('Succo ACE|Succo ananas|Succo arancia rossa'), 'the three juices together');
+  for (const n of ['Ricotta', 'Mozzarelline (ovoline)', 'Donuts', 'Sciroppo d’acero'.replace('’', "'"), 'Caffè']) ok(names.includes(n), `${n} is on the list`);
+  ok(!names.some(n => /^(Carne|Pollo|Pesce|Succhi di frutta)$/.test(n)) && names.length === 70, 'meat, chicken, fish and the old juice line are hidden');
   const pick = n => page.click(`.pr-pick:has-text("${n}")`);
   await pick('Latte intero'); await pick('Coca-Cola Zero'); await pick('Fanta'); await shot(page, '6-list');
   const fanta = page.locator('.pr-item', { hasText: 'Fanta' });

@@ -36,9 +36,10 @@ const rows = d => {
 // Each pattern is also the order inside its group.
 const GROUPS = [
   ['Latte, yogurt e burro', [/^latte/i, /^yogurt/i, /^burro/i]],
-  ['Formaggi', [/philadelphia/i, /formagg/i]],
+  ['Formaggi', [/philadelphia/i, /formagg/i, /ricotta/i, /mozzarell/i]],
   ['Salumi e affettati', [/prosciutto/i, /mortadella/i, /salame/i, /speck/i, /bresaola/i, /tacchino/i]],
-  ['Carne, pollo e pesce', [/^carne/i, /^pollo/i, /^pesce/i]]];
+  ['Carne, pollo e pesce', [/^carne/i, /^pollo/i, /^pesce/i]],
+  ['Succhi di frutta', [/^succ/i]]];
 export function shelves(items) {
   const out = new Map(GROUPS.map(([name]) => [name, []]));
   const place = x => GROUPS.find(([, re]) => re.some(r => r.test(x.p.name_it)));

@@ -2,7 +2,7 @@
 import { esc } from '../data.js';
 
 const BY_NAME = [[/latte/i, '🥛'], [/yogurt/i, '🥣'], [/burro/i, '🧈'], [/acqua/i, '💧'], [/caff|orzo|ginseng/i, '☕'], [/^tè/i, '🍵'], [/cioccolat|ciobar/i, '🍫'],
-  [/succhi|arance/i, '🍊'], [/coca|fanta|schweppes|red bull/i, '🥤'], [/birra/i, '🍺'], [/champagne|prosecco|franciacorta|mumm|moët/i, '🍾'], [/pollo/i, '🍗'], [/pesce/i, '🐟'],
+  [/ananas/i, '🍍'], [/ace$/i, '🧃'], [/succh?[io]|arance/i, '🍊'], [/sciroppo/i, '🍁'], [/donut/i, '🍩'], [/ricotta|mozzarell/i, '🧀'], [/coca|fanta|schweppes|red bull/i, '🥤'], [/birra/i, '🍺'], [/champagne|prosecco|franciacorta|mumm|moët/i, '🍾'], [/pollo/i, '🍗'], [/pesce/i, '🐟'],
   [/carne|bresaola|tacchino/i, '🥩'], [/salame|prosciutto|mortadella|speck/i, '🥓'], [/formagg|philadelphia/i, '🧀'], [/verdure/i, '🥦'], [/patate/i, '🥔'], [/funghi/i, '🍄'],
   [/pasta/i, '🍝'], [/riso/i, '🍚'], [/salse/i, '🥫'], [/surgelat/i, '🧊'], [/zucchero/i, '🍬'], [/bicchier/i, '🥤'], [/crostini/i, '🍞'], [/muffin/i, '🧁'],
   [/pancake/i, '🥞'], [/ciambell|torte|dessert/i, '🍰']];
