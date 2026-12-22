@@ -74,12 +74,9 @@ export function orderScreen(body, ctx) {
 function messages(body, ctx, all, list) {
   const now = romeNow();
   const groups = ctx.data.suppliers.map(sup => ({ sup, items: all.filter(x => list[x.p.id] && x.sup.id === sup.id) })).filter(g => g.items.length);
-  const text = g => {
-    const late = now.time > String(g.sup.order_deadline).slice(0, 5);
-    const sched = ctx.data.schedules.find(s => s.supplier_id === g.sup.id && s.order_weekday === now.weekday);
-    const tomorrow = !late && sched?.delivery_weekday === (now.weekday % 7) + 1;
-    return `Buongiorno,\nvorrei fare un ordine per Hotel Concordia:\n\n${g.items.map(x => `- ${x.p.name_it}: ${amount(list[x.p.id].n, list[x.p.id].u)}`).join('\n')}\n\n${tomorrow ? 'Consegna domani, se possibile.\n' : ''}Grazie!`;
-  };
+  // every message asks for tomorrow, with the date
+  const tomorrow = new Date(Date.parse(now.date + 'T12:00:00Z') + 864e5).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const text = g => `Buongiorno,\nvorrei fare un ordine per Hotel Concordia per domani, ${tomorrow}:\n\n${g.items.map(x => `- ${x.p.name_it}: ${amount(list[x.p.id].n, list[x.p.id].u)}`).join('\n')}\n\nGrazie!`;
   body.innerHTML = `<button class="btn block" id="mback">‹ ${L('Change the list', 'Modifica la lista')}</button>
     ${groups.map((g, i) => {
       const s = g.sup, c = ctx.data.contacts.find(x => x.supplier_id === s.id), missing = (s.min_items || 1) - g.items.length;

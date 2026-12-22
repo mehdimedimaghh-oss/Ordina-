@@ -44,6 +44,9 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   ok(!/Minimo/.test(await card('Latte Hotel').innerText()), 'milk supplier: no minimum warning');
   ok((await card('Latte Hotel').locator('textarea').inputValue()).includes('- Latte intero: 8 litri'), 'milk message uses the usual 8 litres');
   ok(!(await card('GIOA').locator('textarea').inputValue()).includes('Latte'), 'each supplier gets only its own products');
+  const day = new Date(Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date()) + 'T12:00:00Z') + 864e5)
+    .toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  for (const n of ['GIOA', 'Latte Hotel']) ok((await card(n).locator('textarea').inputValue()).includes(`per domani, ${day}:`), `${n}: message says tomorrow, ${day}`);
   await page.click('#mback'); await pick('Acqua minerale'); await page.click('#ogo');
   ok(!/Minimo/.test(await card('GIOA').innerText()), 'three products: warning gone');
   await page.reload(); await page.waitForSelector('.pr-item.on'); ok((await page.$$('.pr-item.on')).length === 4, 'the list is still there after closing the app');
