@@ -59,7 +59,24 @@ const tray = (meat, specks, name) => svg(r(14, 4, 72, 92, '#f7f7f5', 7, line) + 
   [68, 54, 40].map(y => disc(50, y, 26, 19, meat, 'stroke="#fff" stroke-opacity=".7" stroke-width="1.5"')).join('') + specks +
   (name ? r(41, 42, 18, 52, '#fff') + c(50, 50, 20, '#fff', line) + t(50, 55, 'FAIC', 13, '#222') + r(22, 10, 56, 14, '#fff', 2, line) + t(50, 20, name, name.length > 9 ? 7.5 : 9, '#222') : ''));
 
+// frozen dishes: what is on the plate, then the two kinds of lid
+const nest = (x, y, bits) => [13, 9, 5].map((radius, i) => `<ellipse cx="${x}" cy="${y - i * 3}" rx="${radius * 1.5}" ry="${radius}" fill="#f2cf63" stroke="#c99a2a" stroke-width="2"/>`).join('') +
+  dots([[x - 9, y - 4], [x + 8, y + 2], [x, y - 8], [x + 3, y + 6]], bits, 2.4);
+const fiordi = (title, sub, food) => svg(c(50, 50, 47, '#e6d9c4') + c(50, 50, 40, '#6d4652') + disc(50, 22, 19, 8, '#17285a') + t(50, 25, 'fiordiprimi', 7, '#fff') +
+  t(50, 42, title, title.length > 8 ? 10 : 12, '#fff') + t(50, 51, sub, 6.5, '#fff') + food);
+const fatti = (title, sub, food) => svg(r(6, 10, 88, 82, '#fbf9f3', 16, line) + r(14, 10, 5, 17, '#2f8f4e') + r(19, 10, 5, 17, '#fff') + r(24, 10, 5, 17, '#c62a3a') +
+  `<path d="M42 24 Q44 13 54 13 Q64 13 66 24 Z" fill="#e89a2c"/>` + t(50, 37, 'Fatti per te', 12, '#4a2030', 'font-style="italic"') + t(50, 48, title, 9, '#8c2440') + t(50, 56, sub, 7, '#8c2440') + food);
+
 const ART = [
+  [/^lasagne/i, fatti('Lasagne', 'alla bolognese', [62, 69, 76].map(y => r(26, y, 48, 5, '#b4472a', 2) + r(26, y + 4, 48, 3, '#f3ddb0', 1)).join('') + `<path d="M26 63 Q36 55 46 61 Q58 54 74 63 Z" fill="#f6e6c4"/>`)],
+  [/^spaghetti alla chitarra/i, fatti('Spaghetti', 'alla carbonara', disc(50, 75, 30, 14, '#fff', line) + nest(50, 76, '#d98a6a'))],
+  [/^spaghetti alla carbonara \(/i, fiordi('SPAGHETTI', 'alla carbonara', nest(50, 70, '#b8434a'))],
+  [/^ravioli con pomodoro/i, fiordi('RAVIOLI', 'datterino e basilico', [[36, 64], [54, 61], [66, 72], [45, 75]].map(([x, y]) => r(x - 8, y - 7, 16, 14, '#eebf55', 3, 'stroke="#c99230" stroke-width="2" stroke-dasharray="2 1.5"')).join('') + dots([[44, 66], [60, 68], [53, 78]], '#c8332b', 3.6) + dots([[50, 69], [38, 74]], '#3f8f42', 2.6))],
+  [/^polpette/i, fiordi('POLPETTE', 'al sugo con piselli', disc(50, 70, 27, 14, '#b03a26') + [[40, 66], [59, 67], [50, 76]].map(([x, y]) => c(x, y, 8, '#8a3b22')).join('') + dots([[31, 72], [68, 73], [49, 62], [62, 78], [37, 77]], '#79a83c', 2.8))],
+  [/^filetto di pollo/i, fiordi('FILETTO', 'di pollo, funghi e patate', disc(42, 69, 17, 11, '#dca865') + `<path d="M31 66 l20 -3 M32 72 l21 -3" stroke="#a96f2e" stroke-width="2"/>` + r(58, 61, 10, 10, '#f1c64f', 3) + r(63, 73, 10, 9, '#f1c64f', 3) + dots([[55, 78], [47, 80]], '#8a6a50', 4))],
+  [/^speck/i, tray('#8e2f31', `<path d="M32 33 q14 -5 34 4 M30 50 q18 6 38 -2 M34 70 q14 5 30 1" stroke="#f1e4dc" stroke-width="2.5" fill="none"/>`, 'SPECK')],
+  [/^patate$/i, svg([[34, 40, -18], [66, 46, 22], [46, 68, 6]].map(([x, y, a]) => `<g transform="rotate(${a} ${x} ${y})">` + disc(x, y, 22, 16, '#cfa05e', 'stroke="#a87b3c" stroke-width="2"') + dots([[x - 9, y - 4], [x + 6, y + 5], [x + 10, y - 6]], '#8f6630', 1.5) + '</g>').join(''))],
+  [/^funghi$/i, svg([[34, 46, 1], [64, 54, 0.85]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})">` + `<path d="M-10 0 Q-14 34 -8 36 L8 36 Q14 34 10 0 Z" fill="#f1e6d2" ${line}/><path d="M-28 4 Q-26 -28 0 -28 Q26 -28 28 4 Q0 12 -28 4 Z" fill="#8a5a33"/></g>`).join(''))],
   [/^prosciutto affettato/i, tray('#e79a94', '', 'PROSCIUTTO')],
   [/^mortadella/i, tray('#dc9295', dots([[32, 62], [68, 68], [40, 76], [62, 80], [29, 45], [72, 50], [55, 70], [34, 33], [68, 34]], '#fbeee9', 2.6), 'MORTADELLA')],
   [/^salame/i, tray('#9b3b3f', dots([[31, 62], [38, 73], [47, 81], [58, 77], [69, 68], [73, 52], [28, 47], [33, 34], [66, 33], [61, 68], [45, 70], [72, 40]], '#f3dcd2', 2), 'SALAME')],
