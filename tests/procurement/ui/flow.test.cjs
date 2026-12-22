@@ -39,12 +39,12 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   const heads = await page.locator('#olist h3').allTextContents();
   ok(heads.slice(0, 4).join('|') === 'Latte, yogurt e burro|Formaggi|Salumi e affettati|Succhi di frutta', 'similar food is grouped first, hidden meat is gone');
   const names = await page.locator('.pr-item b').allTextContents();
-  ok(names.slice(0, 4).join('|') === 'Latte intero|Yogurt bianco|Yogurt misto|Burro', 'milk, yogurt and butter one under the other');
+  ok(names.slice(0, 5).join('|') === 'Latte di soia Barista 1 L|Latte intero|Yogurt bianco|Yogurt misto|Burro', 'milk, yogurt and butter one under the other');
   ok(names.join('|').includes('Prosciutto affettato|Mortadella affettata'), 'cold cuts together');
   ok(names.join('|').includes('Succo ACE|Succo ananas|Succo arancia rossa'), 'the three juices together');
   for (const n of ['Ricotta', 'Mozzarelline (ovoline)', 'Donuts', 'Sciroppo d’acero'.replace('’', "'"), 'Caffè']) ok(names.includes(n), `${n} is on the list`);
-  ok(!names.some(n => /^(Carne|Pollo|Pesce|Succhi di frutta)$/.test(n)) && names.length === 88, 'meat, chicken, fish and the old juice line are hidden');
-  ok(await page.locator('.pr-item svg.pr-art').count() === 40, 'the photographed products have their own drawing');
+  ok(!names.some(n => /^(Carne|Pollo|Pesce|Succhi di frutta)$/.test(n)) && names.length === 90, 'meat, chicken, fish and the old juice line are hidden');
+  ok(await page.locator('.pr-item svg.pr-art').count() === 46, 'the photographed products have their own drawing');
   if (process.env.SHOTS) {
     await page.setViewportSize({ width: 390, height: 844 });
     const all = await page.$$eval('.pr-item', els => els.filter(e => e.querySelector('svg.pr-art')).map(e => e.querySelector('svg').outerHTML + '<p>' + e.querySelector('b').textContent + '</p>'));

@@ -54,7 +54,21 @@ const cup = (w, h) => {
 const pots = (band, word, extra) => svg(c(27, 36, 19, '#f4f4f0') + c(27, 66, 19, '#f4f4f0') + r(14, 8, 72, 84, '#fbf9f5', 6, line) +
   `<path d="M14 26 Q50 12 86 34 L86 62 Q50 46 14 66 Z" fill="${band}"/>` + c(36, 30, 17, '#d8262c') + t(36, 28, 'LATTE', 8, '#fff') + t(36, 37, 'SANO', 8, '#fff') + t(58, 60, 'Yogurt', 13, '#1d3f86', 'stroke="#fff" stroke-width="3" paint-order="stroke"') + extra + t(50, 87, word, 10, '#4a2b3f'));
 
+// a FAIC tray: the sliced meat under film, with the round label
+const tray = (meat, specks, name) => svg(r(14, 4, 72, 92, '#f7f7f5', 7, line) + r(20, 10, 60, 80, '#e9eaec', 12) +
+  [68, 54, 40].map(y => disc(50, y, 26, 19, meat, 'stroke="#fff" stroke-opacity=".7" stroke-width="1.5"')).join('') + specks +
+  (name ? r(41, 42, 18, 52, '#fff') + c(50, 50, 20, '#fff', line) + t(50, 55, 'FAIC', 13, '#222') + r(22, 10, 56, 14, '#fff', 2, line) + t(50, 20, name, name.length > 9 ? 7.5 : 9, '#222') : ''));
+
 const ART = [
+  [/^prosciutto affettato/i, tray('#e79a94', '', 'PROSCIUTTO')],
+  [/^mortadella/i, tray('#dc9295', dots([[32, 62], [68, 68], [40, 76], [62, 80], [29, 45], [72, 50], [55, 70], [34, 33], [68, 34]], '#fbeee9', 2.6), 'MORTADELLA')],
+  [/^salame/i, tray('#9b3b3f', dots([[31, 62], [38, 73], [47, 81], [58, 77], [69, 68], [73, 52], [28, 47], [33, 34], [66, 33], [61, 68], [45, 70], [72, 40]], '#f3dcd2', 2), 'SALAME')],
+  [/^tacchino/i, tray('#e3b4a4', '', '')],
+  [/^carta mani/i, svg(`<path d="M28 22 L28 82 A28 10 0 0 0 84 82 L84 22 Z" fill="#fbfbfa" ${line}/>` + disc(56, 22, 28, 10, '#fff', line) + disc(56, 22, 9, 3.5, '#a9a9a9') +
+    `<path d="M10 36 Q34 34 56 30 L60 88 Q38 90 18 88 Q17 60 10 36 Z" fill="#f4f3f4" ${line}/><path d="M10 36 Q17 60 18 88" stroke="#9aa0a8" stroke-width="1.5" stroke-dasharray="2 2" fill="none"/>`)],
+  [/soia/i, svg(r(28, 12, 44, 84, '#f7f3e6', 3, line) + `<path d="M28 12 L72 12 L72 18 L50 24 L28 34 Z" fill="#c5533f"/><path d="M52 12 L72 12 L72 26 Z" fill="#7cb53c"/>` + r(42, 4, 16, 9, '#fff', 2, line) +
+    t(50, 34, 'GRANAROLO', 7, '#1d4f72') + t(50, 48, 'SOIA', 15, '#1f7a44') + t(50, 58, 'Barista', 11, '#a03c30', 'font-style="italic"') + c(50, 74, 14, '#fff', line) + c(50, 74, 11, '#b9702f') +
+    `<path d="M50 81 C40 74 43 66 50 71 C57 66 60 74 50 81 Z" fill="#f6e6d2"/>` + r(28, 90, 44, 6, '#2f8f4e'))],
   [/muffin grand/i, svg(`<path d="M20 46 L16 66 L30 92 L70 92 L84 66 L80 46 Z" fill="#c99a62"/>` + disc(50, 46, 34, 30, '#3d211a') +
     dots([[34, 30], [42, 25], [50, 33], [44, 38], [66, 44], [70, 52], [30, 52], [56, 62], [62, 30]], '#e8bd6c', 4.5))],
   [/torta.*granella/i, cake('#d99a48', dashes(SUGAR, '#fbf3e2'))],
