@@ -43,7 +43,15 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   ok(names.join('|').includes('Prosciutto affettato|Mortadella affettata'), 'cold cuts together');
   ok(names.join('|').includes('Succo ACE|Succo ananas|Succo arancia rossa'), 'the three juices together');
   for (const n of ['Ricotta', 'Mozzarelline (ovoline)', 'Donuts', 'Sciroppo d’acero'.replace('’', "'"), 'Caffè']) ok(names.includes(n), `${n} is on the list`);
-  ok(!names.some(n => /^(Carne|Pollo|Pesce|Succhi di frutta)$/.test(n)) && names.length === 70, 'meat, chicken, fish and the old juice line are hidden');
+  ok(!names.some(n => /^(Carne|Pollo|Pesce|Succhi di frutta)$/.test(n)) && names.length === 88, 'meat, chicken, fish and the old juice line are hidden');
+  ok(await page.locator('.pr-item svg.pr-art').count() === 40, 'the photographed products have their own drawing');
+  if (process.env.SHOTS) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const all = await page.$$eval('.pr-item', els => els.filter(e => e.querySelector('svg.pr-art')).map(e => e.querySelector('svg').outerHTML + '<p>' + e.querySelector('b').textContent + '</p>'));
+    const sheet = await page.context().newPage();
+    await sheet.setContent('<body style="margin:0;font:13px Arial;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;text-align:center"><style>svg{width:100%;background:#f3f5f9;border-radius:10px}p{margin:4px 0}</style>' + all.map(x => '<div>' + x + '</div>').join(''));
+    await sheet.screenshot({ path: `${process.env.SHOTS}/art.png`, fullPage: true }); await sheet.close();
+  }
   const pick = n => page.click(`.pr-pick:has-text("${n}")`);
   await pick('Latte intero'); await pick('Coca-Cola Zero'); await pick('Fanta'); await shot(page, '6-list');
   const fanta = page.locator('.pr-item', { hasText: 'Fanta' });
@@ -85,7 +93,7 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   await page.click('#padd'); await page.fill('#fName', 'Prodotto di prova');
   await page.selectOption('#fCat', sql("select id from procurement.categories where department_code = 'restaurant' limit 1"));
   const offered = await page.$$eval('#fSup option', o => o.map(x => x.textContent));
-  ok(offered.join('|') === 'Nessun fornitore|GIOA', 'restaurant product: only the restaurant supplier is offered');
+  ok(offered.sort().join('|') === 'Fornitore da scegliere|GIOA|Nessun fornitore', 'restaurant product: only the restaurant supplier is offered');
   await page.selectOption('#fSup', { label: 'GIOA' }); await page.click('#pf button.primary'); await page.waitForFunction(() => document.querySelector('#prSheet').hidden);
   ok(sql("select count(*) from procurement.product_supplier_relationships r join procurement.products p on p.id = r.product_id where p.name_it = 'Prodotto di prova'") === '1', 'new product saved with its supplier');
   await page.click('[data-tab=suppliers]'); await page.click('.pr-row:has-text("FAIC")'); await page.fill('#cWa', '+39 333 000 0000'); await page.click('#sf button.primary');

@@ -1,5 +1,6 @@
-// Product pictures: your own photo, or an icon until there is one.
+// Product pictures: your own photo, else a drawing that looks like it, else an icon.
 import { esc } from '../data.js';
+import { art } from './art.js';
 
 const BY_NAME = [[/latte/i, '🥛'], [/yogurt/i, '🥣'], [/burro/i, '🧈'], [/acqua/i, '💧'], [/caff|orzo|ginseng/i, '☕'], [/^tè/i, '🍵'], [/cioccolat|ciobar/i, '🍫'],
   [/ananas/i, '🍍'], [/ace$/i, '🧃'], [/succh?[io]|arance/i, '🍊'], [/sciroppo/i, '🍁'], [/donut/i, '🍩'], [/ricotta|mozzarell/i, '🧀'], [/coca|fanta|schweppes|red bull/i, '🥤'], [/birra/i, '🍺'], [/champagne|prosecco|franciacorta|mumm|moët/i, '🍾'], [/pollo/i, '🍗'], [/pesce/i, '🐟'],
@@ -10,7 +11,7 @@ const BY_CATEGORY = [[/vini/i, '🍷'], [/distillati/i, '🥃']];
 export const icon = (name, category = '') => (BY_CATEGORY.find(([r]) => r.test(category)) || BY_NAME.find(([r]) => r.test(name)) || [0, '📦'])[1];
 export const picture = (data, p, category) => {
   const own = data.images[p.id];
-  return own ? `<img class="pr-pic" src="${esc(own)}" alt="">` : `<span class="pr-pic" aria-hidden="true">${icon(p.name_it, category)}</span>`;
+  return own ? `<img class="pr-pic" src="${esc(own)}" alt="">` : art(p.name_it) || `<span class="pr-pic" aria-hidden="true">${icon(p.name_it, category)}</span>`;
 };
 // square cut from the middle, small enough to keep in the database (about 15 KB)
 export function shrink(file, size = 320) {
