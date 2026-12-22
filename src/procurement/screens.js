@@ -2,6 +2,7 @@ import { $, $$, esc } from '../data.js';
 import { toast, sheet, sheetBody, openSheet, closeSheet, armed } from '../ui.js';
 import * as api from './api.js';
 import { L } from './lang.js';
+import { picture, shrink } from './pics.js';
 
 const UNITS = { litre: ['Litres', 'Litri'], millilitre: ['Millilitres', 'Millilitri'], kilogram: ['Kilograms', 'Chilogrammi'], gram: ['Grams', 'Grammi'], piece: ['Pieces', 'Pezzi'],
   box: ['Boxes', 'Scatole'], package: ['Packages', 'Confezioni'], bottle: ['Bottles', 'Bottiglie'], cassetto: ['Cassetti', 'Cassetti'], pack: ['Packs', 'Pacchi'] };
@@ -54,7 +55,7 @@ export function productsScreen(body, ctx) {
   const draw = () => {
     const s = q.trim().toLowerCase();
     const rows = view(d).filter(x => (!s || x.p.name_it.toLowerCase().includes(s)) && (!dep || x.cat.department_code === dep) && (!supF || x.sup?.id === supF) && (!todo || (x.p.status !== 'inactive' && TODO[todo].test(x))));
-    $('#plist', body).innerHTML = rows.length ? rows.map(x => `<button class="pr-row${x.p.status === 'inactive' ? ' off' : ''}" data-p="${x.p.id}"><span><b>${esc(x.p.name_it)}</b><small>${esc([x.cat.name_it, x.sup?.name, unit(x.p.stock_unit)].filter(Boolean).join(' · '))}</small></span>${x.p.status !== 'active' ? `<em>${L(...STATUS[x.p.status])}</em>` : ''}</button>`).join('')
+    $('#plist', body).innerHTML = rows.length ? rows.map(x => `<button class="pr-row${x.p.status === 'inactive' ? ' off' : ''}" data-p="${x.p.id}">${picture(d, x.p, x.cat.name_it)}<span class="pr-txt"><b>${esc(x.p.name_it)}</b><small>${esc([x.sup?.name || L('no supplier', 'senza fornitore'), x.cat.name_it, unit(x.p.stock_unit)].filter(Boolean).join(' · '))}</small></span>${x.p.status !== 'active' ? `<em>${L(...STATUS[x.p.status])}</em>` : ''}</button>`).join('')
       : `<p class="hint">${L('No product matches.', 'Nessun prodotto corrisponde.')}</p>`;
     $$('[data-p]', body).forEach(b => { b.onclick = () => editProduct(ctx, view(d).find(x => x.p.id === b.dataset.p)); });
   };
@@ -71,7 +72,9 @@ function editProduct(ctx, x) {
   let p = x?.p || { status: 'active', track_expiry: false }, link = x?.link || null, rule = x?.rule || null;
   const s = sheet('prSheet', x ? p.name_it : L('New product', 'Nuovo prodotto')), el = sheetBody(s);
   const depName = c => d.departments.find(q2 => q2.code === c.department_code)?.name_it + ' · ' + c.name_it;
-  el.innerHTML = `<form id="pf" novalidate>
+  el.innerHTML = `${x ? `<div class="pr-photo"><div id="fPic"></div><div><label class="btn block">${L('Take or choose a photo', 'Scatta o scegli una foto')}<input type="file" id="fFile" accept="image/*" hidden></label>
+      <button type="button" class="linkbtn" id="fNoPic">${L('Remove the photo', 'Togli la foto')}</button></div></div><p class="err" id="fPicErr"></p>` : `<p class="hint">${L('Save the product first, then you can add its photo.', 'Salva prima il prodotto, poi puoi aggiungere la foto.')}</p>`}
+  <form id="pf" novalidate>
     ${field(L('Name (Italian)', 'Nome'), input('fName', p.name_it, 'maxlength="120"'))}
     ${field(L('Category', 'Categoria'), `<select id="fCat">${list(d.categories, p.category_id, depName, L('Choose…', 'Scegli…'))}</select>`)}
     ${field(L('Supplier', 'Fornitore'), '<select id="fSup"></select>')}
@@ -100,6 +103,14 @@ function editProduct(ctx, x) {
     $('#fSup', el).innerHTML = list(d.suppliers.filter(q2 => c && q2.departments.includes(c.department_code)), cur, q2 => q2.name, L('No supplier', 'Nessun fornitore'));
   };
   suppliers(); $('#fCat', el).onchange = suppliers;
+  if (x) {
+    // the photo is saved as soon as it is chosen, without the Save button
+    const drawPic = () => { $('#fPic', el).innerHTML = picture(ctx.data, p, x.cat.name_it); $('#fNoPic', el).hidden = !ctx.data.images[p.id]; };
+    const change = async work => { $('#fPicErr', el).textContent = ''; try { await work(); await ctx.refresh(); drawPic(); } catch (e) { $('#fPicErr', el).textContent = e.message; } };
+    $('#fFile', el).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) change(async () => { await api.saveImage(p.id, await shrink(f), !!ctx.data.images[p.id]); toast(L('Photo saved', 'Foto salvata')); }); };
+    $('#fNoPic', el).onclick = () => change(() => api.removeImage(p.id));
+    drawPic();
+  }
   openSheet(s);
   $('#pf', el).onsubmit = async e => {
     e.preventDefault(); const btn = e.target.querySelector('button.primary'); $('#fErr', el).textContent = '';

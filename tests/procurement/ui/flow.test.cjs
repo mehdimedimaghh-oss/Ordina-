@@ -61,6 +61,15 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   await page.click('.pr-row'); await page.fill('#fPack', 'sei'); await page.click('#pf button.primary');
   ok(/numero/.test(await page.textContent('#fErr')), 'a wrong number is refused');
   await page.click('#prSheet [data-close]');
+  await page.fill('#pq', 'latte intero'); await page.click('.pr-row');
+  const jpg = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 800; c.height = 600; const g = c.getContext('2d'); g.fillStyle = '#d33'; g.fillRect(0, 0, 800, 600); return c.toDataURL('image/jpeg').split(',')[1]; });
+  await page.setInputFiles('#fFile', { name: 'foto.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpg, 'base64') });
+  await page.waitForSelector('#fPic img'); await shot(page, '8-photo');
+  ok(sql('select count(*) from procurement.product_images') === '1' && Number(sql('select length(image) from procurement.product_images')) < 20000, 'photo saved, made small');
+  await page.click('#prSheet [data-close]'); await page.click('[data-tab=order]'); await page.waitForSelector('.pr-item img'); await shot(page, '9-pictures');
+  ok((await page.locator('.pr-item', { hasText: 'Latte intero' }).locator('small').textContent()) === 'Latte Hotel', 'each product shows its supplier');
+  ok((await page.$$('.pr-item .pr-pic')).length === (await page.$$('.pr-item')).length, 'every product has a picture or icon');
+  await page.click('[data-tab=products]');
   await page.click('#padd'); await page.fill('#fName', 'Prodotto di prova');
   await page.selectOption('#fCat', sql("select id from procurement.categories where department_code = 'restaurant' limit 1"));
   const offered = await page.$$eval('#fSup option', o => o.map(x => x.textContent));

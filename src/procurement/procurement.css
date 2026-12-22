@@ -17,7 +17,16 @@
 .pr-sup{margin:18px 0 8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
 .pr-item{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
 .pr-item.on{border-color:var(--ink);border-width:2px}
-.pr-pick{display:block;width:100%;min-height:52px;text-align:left;background:none;border:0;padding:10px 14px;font-weight:700}
+.pr-pick{display:flex;gap:12px;align-items:center;width:100%;min-height:72px;text-align:left;background:none;border:0;padding:8px 14px 8px 8px}
+.pr-pick>span:not(.pr-pic){flex:1;min-width:0}
+.pr-pick small{display:block;color:var(--muted);font-size:13px}
+.pr-pick i{font-style:normal;font-size:22px;font-weight:700}
+.pr-pic{flex:none;width:56px;height:56px;border-radius:10px;object-fit:cover;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:30px}
+.pr-row .pr-txt{flex:1;min-width:0}
+.pr-photo{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.pr-photo>div:last-child{flex:1}
+.pr-photo .pr-pic{width:104px;height:104px;font-size:52px}
+.pr-photo label.btn{display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
 .pr-qty{display:flex;gap:6px;padding:0 10px 10px;align-items:center}
 .pr-qty button{width:48px;height:48px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px}
 .pr-qty input,.pr .pr-qty select{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}

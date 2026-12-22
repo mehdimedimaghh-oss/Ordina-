@@ -11,10 +11,17 @@ export async function loadCatalogue() {
   const [departments, categories, suppliers, contacts, products, links, rules, schedules] = await Promise.all([
     read('departments', 'sort'), read('categories', 'name_it'), read('suppliers', 'name'), read('supplier_contacts', 'created_at'),
     read('products', 'name_it'), read('product_supplier_relationships', 'created_at'), read('reorder_rules', 'created_at'), read('supplier_delivery_schedules', 'created_at')]);
-  return { departments, categories, suppliers, contacts, products, links, rules, schedules };
+  // photos are optional: without their table (SQL not run yet) the icons are shown
+  const pics = await db().from('product_images').select('*');
+  const images = Object.fromEntries((pics.data || []).map(x => [x.product_id, x.image]));
+  return { departments, categories, suppliers, contacts, products, links, rules, schedules, images };
 }
 // a new row when there is no id; .single() makes a refused or missing row an error, never a silent "saved"
 export const save = (table, id, values) => must(id ? db().from(table).update(values).eq('id', id).select().single() : db().from(table).insert(values).select().single());
+export const saveImage = (product_id, image, exists) => must(exists
+  ? db().from('product_images').update({ image }).eq('product_id', product_id).select().single()
+  : db().from('product_images').insert({ product_id, image }).select().single());
+export const removeImage = product_id => must(db().from('product_images').delete().eq('product_id', product_id));
 export const remove = (table, id) => must(db().from(table).delete().eq('id', id));
 
 // ---------- second factor (authenticator app) ----------

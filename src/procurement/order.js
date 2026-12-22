@@ -3,6 +3,7 @@ import { $, $$, esc } from '../data.js';
 import { LS } from '../store.js';
 import { toast, copyText, armed } from '../ui.js';
 import { L } from './lang.js';
+import { picture } from './pics.js';
 
 // message wording is always Italian: [one, many]
 const IT = { litre: ['litro', 'litri'], millilitre: ['millilitro', 'millilitri'], kilogram: ['chilo', 'chili'], gram: ['grammo', 'grammi'], piece: ['pezzo', 'pezzi'],
@@ -49,7 +50,7 @@ export function orderScreen(body, ctx) {
     $('#olist', body).innerHTML = ctx.data.suppliers.map(sup => {
       const mine = shown.filter(x => x.sup.id === sup.id); if (!mine.length) return '';
       return `<h3 class="pr-sup">${esc(sup.name)}</h3>` + mine.map(x => { const it = list[x.p.id];
-        return `<div class="pr-item${it ? ' on' : ''}" data-id="${x.p.id}"><button class="pr-pick" aria-pressed="${!!it}">${it ? '✓ ' : '+ '}${esc(x.p.name_it)}</button>${it ? `<div class="pr-qty">
+        return `<div class="pr-item${it ? ' on' : ''}" data-id="${x.p.id}"><button class="pr-pick" aria-pressed="${!!it}">${picture(ctx.data, x.p, x.cat.name_it)}<span><b>${esc(x.p.name_it)}</b><small>${esc(x.sup.name)}</small></span><i>${it ? '✓' : '+'}</i></button>${it ? `<div class="pr-qty">
           <button data-step="-1" aria-label="${L('Less', 'Meno')}">−</button><input inputmode="decimal" value="${fmt(it.n)}" aria-label="${L('Quantity', 'Quantità')}"><button data-step="1" aria-label="${L('More', 'Più')}">+</button>
           <select aria-label="${L('Unit', 'Unità')}"><option value="">${L('no unit', 'senza unità')}</option>${Object.entries(IT).map(([k, v]) => `<option value="${k}" ${k === it.u ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></div>` : ''}</div>`; }).join('');
     }).join('') || `<p class="hint">${L('No product matches.', 'Nessun prodotto corrisponde.')}</p>`;
