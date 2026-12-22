@@ -1,7 +1,7 @@
 import { $, $$, esc } from '../data.js';
 import { toast, sheet, sheetBody, openSheet, closeSheet, armed } from '../ui.js';
 import * as api from './api.js';
-import { L } from './procurement.js';
+import { L } from './lang.js';
 
 const UNITS = { litre: ['Litres', 'Litri'], millilitre: ['Millilitres', 'Millilitri'], kilogram: ['Kilograms', 'Chilogrammi'], gram: ['Grams', 'Grammi'], piece: ['Pieces', 'Pezzi'],
   box: ['Boxes', 'Scatole'], package: ['Packages', 'Confezioni'], bottle: ['Bottles', 'Bottiglie'], cassetto: ['Cassetti', 'Cassetti'], pack: ['Packs', 'Pacchi'] };
@@ -144,6 +144,7 @@ function editSupplier(ctx, sup) {
     ${field('WhatsApp (+39…)', input('cWa', c?.whatsapp, 'inputmode="tel"'))}
     ${field('Email', input('cMail', c?.email, 'inputmode="email" autocapitalize="off"'))}
     <label class="tog"><input type="checkbox" id="sOrd" ${sup.ordering_enabled ? 'checked' : ''}> ${L('I can order from this supplier', 'Posso ordinare da questo fornitore')}</label>
+    ${field(L('Minimum products in one order (1 = no minimum)', 'Minimo prodotti per ordine (1 = nessun minimo)'), input('sMin', sup.min_items ?? 3, 'inputmode="numeric"'))}
     ${field(L('Notes', 'Note'), input('sNote', sup.notes, 'maxlength="500"'))}
     <p class="err" id="sErr"></p><button class="btn primary block">${L('Save', 'Salva')}</button>
     ${c ? `<button type="button" class="linkbtn" id="cDel">${L('Delete this contact', 'Elimina il contatto')}</button>` : ''}</form>`;
@@ -155,9 +156,11 @@ function editSupplier(ctx, sup) {
     const wa = $('#cWa', el).value.replace(/[\s().-]/g, ''), email = $('#cMail', el).value.trim(), name = $('#cName', el).value.trim();
     if (wa && !/^\+[1-9]\d{6,14}$/.test(wa)) { $('#sErr', el).textContent = L('Write WhatsApp with the country code, like +39 333 1234567', 'Scrivi WhatsApp con il prefisso, es. +39 333 1234567'); return; }
     if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('#sErr', el).textContent = L('Check the email address', 'Controlla l’indirizzo email'); return; }
+    const min = Number($('#sMin', el).value.trim());
+    if (!Number.isInteger(min) || min < 1 || min > 100) { $('#sErr', el).textContent = L('Minimum products: a number from 1 to 100', 'Minimo prodotti: un numero da 1 a 100'); return; }
     btn.disabled = true;
     try {
-      await api.save('suppliers', sup.id, { ordering_enabled: $('#sOrd', el).checked, notes: $('#sNote', el).value.trim() });
+      await api.save('suppliers', sup.id, { min_items: min, ordering_enabled: $('#sOrd', el).checked, notes: $('#sNote', el).value.trim() });
       if (c || name || wa || email) await api.save('supplier_contacts', c?.id, { name, whatsapp: wa || null, email: email || null, ...(c ? {} : { supplier_id: sup.id, is_primary: true }) });
       closeSheet(s); toast(L('Saved', 'Salvato')); await ctx.refresh();
     } catch (er) { $('#sErr', el).textContent = er.message; btn.disabled = false; }

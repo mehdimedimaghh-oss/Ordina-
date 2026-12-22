@@ -6,9 +6,10 @@ import { toast, copyText } from '../ui.js';
 import { getLang, chooseLang } from '../i18n.js';
 import * as api from './api.js';
 import { todayScreen, productsScreen, suppliersScreen } from './screens.js';
+import { orderScreen } from './order.js';
+import { L } from './lang.js';
 
-export const L = (en, it) => (getLang() === 'it' ? it : en);
-let tab = 'today';
+let tab = 'order';
 
 export async function mountProcurement(app) {
   try {
@@ -61,7 +62,7 @@ function fail(app, e) {
 
 async function shell(app) {
   let data = await api.loadCatalogue();
-  const tabs = [['today', L('Today', 'Oggi')], ['products', L('Products', 'Prodotti')], ['suppliers', L('Suppliers', 'Fornitori')]];
+  const tabs = [['order', L('Order', 'Ordine')], ['today', L('Today', 'Oggi')], ['products', L('Products', 'Prodotti')], ['suppliers', L('Suppliers', 'Fornitori')]];
   app.innerHTML = `<div class="own pr">
     <div class="topbar"><button class="hbtn" id="pOut">${L('Log out', 'Esci')}</button><h1>${L('Purchasing', 'Acquisti')}</h1><div class="tools"><button class="hbtn" id="pLang">${getLang() === 'it' ? 'EN' : 'IT'}</button></div></div>
     <nav class="otabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</nav>
@@ -73,7 +74,7 @@ async function shell(app) {
     async refresh() { try { data = await api.loadCatalogue(); } catch (e) { toast(e.message, null, null, 5000); } show(); },
     go(t) { tab = t; $$('.otabs button', app).forEach(x => x.classList.toggle('on', x.dataset.tab === t)); show(); },
   };
-  const show = () => ({ today: todayScreen, products: productsScreen, suppliers: suppliersScreen })[tab]($('#pBody'), ctx);
+  const show = () => ({ order: orderScreen, today: todayScreen, products: productsScreen, suppliers: suppliersScreen })[tab]($('#pBody'), ctx);
   $$('.otabs button', app).forEach(b => { b.onclick = () => ctx.go(b.dataset.tab); });
   show();
 }

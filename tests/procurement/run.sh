@@ -37,7 +37,7 @@ insert into public.app_users values ('00000000-0000-0000-0000-0000000000a1','own
 insert into procurement.access(user_id) values ('00000000-0000-0000-0000-0000000000b1');
 SQL
   export TEST_DB="postgresql://postgres@localhost:55433/postgres?host=$DIR"
-  npx vite --config tests/procurement/ui/vite.config.js >"$DIR/vite.log" 2>&1 & VITE=$!
+  node node_modules/vite/bin/vite.js --config tests/procurement/ui/vite.config.js >"$DIR/vite.log" 2>&1 & VITE=$!
   for _ in $(seq 40); do curl -s -o /dev/null http://localhost:5198/ && break; sleep 0.5; done
   rc=0; NODE_PATH="$(npm root -g)" node tests/procurement/ui/flow.test.cjs || rc=$?
   kill "$VITE"; exit $rc

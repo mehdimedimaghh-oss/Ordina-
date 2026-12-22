@@ -8,10 +8,10 @@ const mfa = async p => { const { data, error } = await p; if (error) throw new E
 
 export async function loadCatalogue() {
   const read = (t, order) => must(db().from(t).select('*').order(order));
-  const [departments, categories, suppliers, contacts, products, links, rules] = await Promise.all([
+  const [departments, categories, suppliers, contacts, products, links, rules, schedules] = await Promise.all([
     read('departments', 'sort'), read('categories', 'name_it'), read('suppliers', 'name'), read('supplier_contacts', 'created_at'),
-    read('products', 'name_it'), read('product_supplier_relationships', 'created_at'), read('reorder_rules', 'created_at')]);
-  return { departments, categories, suppliers, contacts, products, links, rules };
+    read('products', 'name_it'), read('product_supplier_relationships', 'created_at'), read('reorder_rules', 'created_at'), read('supplier_delivery_schedules', 'created_at')]);
+  return { departments, categories, suppliers, contacts, products, links, rules, schedules };
 }
 // a new row when there is no id; .single() makes a refused or missing row an error, never a silent "saved"
 export const save = (table, id, values) => must(id ? db().from(table).update(values).eq('id', id).select().single() : db().from(table).insert(values).select().single());

@@ -1,0 +1,106 @@
+// Order list: tap products, then copy one Italian message per supplier. Nothing is sent by the app.
+import { $, $$, esc } from '../data.js';
+import { LS } from '../store.js';
+import { toast, copyText, armed } from '../ui.js';
+import { L } from './lang.js';
+
+// message wording is always Italian: [one, many]
+const IT = { litre: ['litro', 'litri'], millilitre: ['millilitro', 'millilitri'], kilogram: ['chilo', 'chili'], gram: ['grammo', 'grammi'], piece: ['pezzo', 'pezzi'],
+  box: ['scatola', 'scatole'], package: ['confezione', 'confezioni'], bottle: ['bottiglia', 'bottiglie'], cassetto: ['cassetto', 'cassetti'], pack: ['pacco', 'pacchi'] };
+// the list stays on this phone until you empty it or log out: only product ids, amounts and units
+const load = () => LS.get('proc-list', {});
+const keep = v => LS.set('proc-list', v);
+let q = '', dep = '', view = 'list';
+
+const fmt = n => String(n).replace('.', ',');
+export function amount(n, u) {
+  if (!u) return fmt(n);
+  if (n === 0.5 && u === 'cassetto') return 'mezzo cassetto';
+  return `${fmt(n)} ${IT[u][n === 1 ? 0 : 1]}`;
+}
+// Rome time, whatever the phone says
+export function romeNow(at = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at).map(x => [x.type, x.value]));
+  const date = `${p.year}-${p.month}-${p.day}`;
+  return { date, time: `${p.hour}:${p.minute}`, weekday: new Date(date + 'T12:00:00Z').getUTCDay() || 7 };
+}
+const rows = d => {
+  const cat = Object.fromEntries(d.categories.map(c => [c.id, c]));
+  return d.products.filter(p => p.status !== 'inactive').map(p => {
+    const link = d.links.find(l => l.product_id === p.id && l.is_primary);
+    return { p, cat: cat[p.category_id], link, sup: d.suppliers.find(s => s.id === link?.supplier_id), rule: d.rules.find(r => r.product_id === p.id) };
+  });
+};
+// usual amount (in stock units) when known, otherwise 1 purchase unit
+const first = x => (x.rule?.normal_quantity && x.p.stock_unit ? { n: Number(x.rule.normal_quantity), u: x.p.stock_unit } : { n: 1, u: x.link?.purchase_unit || x.p.stock_unit || '' });
+
+export function orderScreen(body, ctx) {
+  const all = rows(ctx.data), list = load();
+  for (const id of Object.keys(list)) if (!all.some(x => x.p.id === id && x.sup)) delete list[id];
+  if (view === 'messages' && Object.keys(list).length) return messages(body, ctx, all, list);
+  view = 'list';
+  body.innerHTML = `<p class="hint">${L('Tap a product to add it. Tap it again to remove it.', 'Tocca un prodotto per aggiungerlo. Toccalo di nuovo per toglierlo.')}</p>
+    <div class="pr-tools"><input type="search" id="oq" class="pr-search" placeholder="${L('Search a product', 'Cerca un prodotto')}" value="${esc(q)}">
+      <select id="odep" class="pr-search"><option value="">${L('All departments', 'Tutti i reparti')}</option>${ctx.data.departments.map(x => `<option value="${esc(x.code)}" ${x.code === dep ? 'selected' : ''}>${esc(x.name_it)}</option>`).join('')}</select></div>
+    <div id="olist"></div><div class="pr-foot"><button class="btn primary block" id="ogo"></button></div>`;
+  const draw = () => {
+    const s = q.trim().toLowerCase();
+    const shown = all.filter(x => x.sup && (!s || x.p.name_it.toLowerCase().includes(s)) && (!dep || x.cat.department_code === dep));
+    $('#olist', body).innerHTML = ctx.data.suppliers.map(sup => {
+      const mine = shown.filter(x => x.sup.id === sup.id); if (!mine.length) return '';
+      return `<h3 class="pr-sup">${esc(sup.name)}</h3>` + mine.map(x => { const it = list[x.p.id];
+        return `<div class="pr-item${it ? ' on' : ''}" data-id="${x.p.id}"><button class="pr-pick" aria-pressed="${!!it}">${it ? '✓ ' : '+ '}${esc(x.p.name_it)}</button>${it ? `<div class="pr-qty">
+          <button data-step="-1" aria-label="${L('Less', 'Meno')}">−</button><input inputmode="decimal" value="${fmt(it.n)}" aria-label="${L('Quantity', 'Quantità')}"><button data-step="1" aria-label="${L('More', 'Più')}">+</button>
+          <select aria-label="${L('Unit', 'Unità')}"><option value="">${L('no unit', 'senza unità')}</option>${Object.entries(IT).map(([k, v]) => `<option value="${k}" ${k === it.u ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></div>` : ''}</div>`; }).join('');
+    }).join('') || `<p class="hint">${L('No product matches.', 'Nessun prodotto corrisponde.')}</p>`;
+    const n = Object.keys(list).length;
+    $('#ogo', body).textContent = n ? `${L('Write the messages', 'Scrivi i messaggi')} (${n})` : L('Your list is empty', 'La lista è vuota');
+    $('#ogo', body).disabled = !n;
+    $$('.pr-item', body).forEach(el => {
+      const id = el.dataset.id, x = all.find(y => y.p.id === id);
+      const set = () => { keep(list); draw(); };
+      $('.pr-pick', el).onclick = () => { if (list[id]) delete list[id]; else list[id] = first(x); set(); };
+      $$('[data-step]', el).forEach(b => { b.onclick = () => { list[id].n = Math.max(0.5, Math.round((list[id].n + Number(b.dataset.step)) * 100) / 100); set(); }; });
+      const i = $('input', el); if (i) i.onchange = () => { const v = Number(i.value.replace(',', '.')); if (v > 0 && v < 100000) list[id].n = v; else toast(L('Check the quantity', 'Controlla la quantità')); set(); };
+      const u = $('select', el); if (u) u.onchange = () => { list[id].u = u.value; set(); };
+    });
+  };
+  $('#oq', body).oninput = e => { q = e.target.value; draw(); };
+  $('#odep', body).onchange = e => { dep = e.target.value; draw(); };
+  $('#ogo', body).onclick = () => { view = 'messages'; orderScreen(body, ctx); scrollTo(0, 0); };
+  draw();
+}
+
+function messages(body, ctx, all, list) {
+  const now = romeNow();
+  const groups = ctx.data.suppliers.map(sup => ({ sup, items: all.filter(x => list[x.p.id] && x.sup.id === sup.id) })).filter(g => g.items.length);
+  const text = g => {
+    const late = now.time > String(g.sup.order_deadline).slice(0, 5);
+    const sched = ctx.data.schedules.find(s => s.supplier_id === g.sup.id && s.order_weekday === now.weekday);
+    const tomorrow = !late && sched?.delivery_weekday === (now.weekday % 7) + 1;
+    return `Buongiorno,\nvorrei fare un ordine per Hotel Concordia:\n\n${g.items.map(x => `- ${x.p.name_it}: ${amount(list[x.p.id].n, list[x.p.id].u)}`).join('\n')}\n\n${tomorrow ? 'Consegna domani, se possibile.\n' : ''}Grazie!`;
+  };
+  body.innerHTML = `<button class="btn block" id="mback">‹ ${L('Change the list', 'Modifica la lista')}</button>
+    ${groups.map((g, i) => {
+      const s = g.sup, c = ctx.data.contacts.find(x => x.supplier_id === s.id), missing = (s.min_items || 1) - g.items.length;
+      const warn = [];
+      if (missing > 0) warn.push(L(`Minimum ${s.min_items} products: you have ${g.items.length}, add ${missing} more.`, `Minimo ${s.min_items} prodotti: ne hai ${g.items.length}, aggiungine ${missing}.`));
+      if (now.weekday === 7) warn.push(L('Today is Sunday: no regular orders.', 'Oggi è domenica: niente ordini.'));
+      else if (now.time > String(s.order_deadline).slice(0, 5)) warn.push(L(`It is after ${String(s.order_deadline).slice(0, 5)}: ask when they can deliver.`, `Sono passate le ${String(s.order_deadline).slice(0, 5)}: chiedi quando possono consegnare.`));
+      if (!s.ordering_enabled) warn.push(L('Ordering is off for this supplier (see Suppliers).', 'Gli ordini sono disattivati per questo fornitore (vedi Fornitori).'));
+      return `<div class="panel pr-msg" data-i="${i}"><h3>${esc(s.name)} · ${g.items.length}</h3>${warn.map(w => `<p class="pr-warn" role="alert">⚠️ ${esc(w)}</p>`).join('')}
+        <textarea rows="${g.items.length + 9}" aria-label="${L('Message for', 'Messaggio per')} ${esc(s.name)}">${esc(text(g))}</textarea>
+        <button class="btn primary block" data-copy>${L('Copy message', 'Copia messaggio')}</button><div data-box></div>
+        ${c?.whatsapp ? `<button class="btn block" data-wa="${esc(c.whatsapp.replace(/\D/g, ''))}">${L('Open WhatsApp', 'Apri WhatsApp')}</button>` : ''}
+        ${c?.email ? `<button class="btn block" data-mail="${esc(c.email)}">${L('Open email', 'Apri email')}</button>` : ''}</div>`;
+    }).join('')}
+    <button class="linkbtn" id="mclear">${L('Empty the list (after you have sent them)', 'Svuota la lista (dopo averli inviati)')}</button>`;
+  $('#mback', body).onclick = () => { view = 'list'; orderScreen(body, ctx); };
+  $$('.pr-msg', body).forEach(el => {
+    const msg = () => $('textarea', el).value;
+    $('[data-copy]', el).onclick = async () => { if (await copyText(msg(), $('[data-box]', el))) toast(L('Copied. Paste it to the supplier.', 'Copiato. Incollalo al fornitore.')); };
+    const wa = $('[data-wa]', el); if (wa) wa.onclick = () => { open(`https://wa.me/${wa.dataset.wa}?text=${encodeURIComponent(msg())}`, '_blank', 'noopener'); };
+    const m = $('[data-mail]', el); if (m) m.onclick = () => { location.href = `mailto:${m.dataset.mail}?subject=${encodeURIComponent('Ordine Hotel Concordia')}&body=${encodeURIComponent(msg())}`; };
+  });
+  armed($('#mclear', body), L('Tap again to empty', 'Tocca ancora per svuotare'), () => { keep({}); view = 'list'; orderScreen(body, ctx); });
+}

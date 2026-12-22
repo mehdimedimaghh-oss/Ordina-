@@ -14,3 +14,18 @@
 .pr-qr img{display:block;width:200px;height:200px;margin:8px auto;background:#fff;padding:8px}
 #prSheet h4{margin:16px 0 8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
 #prSheet .tog{display:flex;gap:10px;align-items:center;min-height:44px;margin-bottom:8px}
+.pr-sup{margin:18px 0 8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.pr-item{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.pr-item.on{border-color:var(--ink);border-width:2px}
+.pr-pick{display:block;width:100%;min-height:52px;text-align:left;background:none;border:0;padding:10px 14px;font-weight:700}
+.pr-qty{display:flex;gap:6px;padding:0 10px 10px;align-items:center}
+.pr-qty button{width:48px;height:48px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px}
+.pr-qty input,.pr .pr-qty select{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.pr-qty input{width:64px;text-align:center}
+.pr .pr-qty select{flex:1;min-width:0}
+.pr-foot{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-top:8px}
+.pr-foot .btn:disabled{opacity:.55}
+.pr-msg{margin-top:12px}
+.pr-msg textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:12px;margin-bottom:8px}
+.pr-msg .btn{margin-top:8px}
+.pr-warn{background:var(--warn-bg);color:var(--warn);font-weight:700;border-radius:10px;padding:10px 12px;margin:0 0 8px}
