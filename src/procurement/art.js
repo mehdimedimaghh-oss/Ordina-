@@ -68,6 +68,9 @@ const fatti = (title, sub, food) => svg(r(6, 10, 88, 82, '#fbf9f3', 16, line) + 
   `<path d="M42 24 Q44 13 54 13 Q64 13 66 24 Z" fill="#e89a2c"/>` + t(50, 37, 'Fatti per te', 12, '#4a2030', 'font-style="italic"') + t(50, 48, title, 9, '#8c2440') + t(50, 56, sub, 7, '#8c2440') + food);
 
 const ART = [
+  [/^tovaglioli/i, svg(r(8, 10, 84, 80, '#96755a', 3, line) + `<path d="M8 13 Q8 10 11 10 L89 10 Q92 10 92 13 L92 53 q-7 8 -14 1 q-6 9 -14 1 q-7 9 -14 0 q-7 9 -14 0 q-7 8 -14 0 q-7 7 -14 -2 Z" fill="#7db8ea"/>` +
+    [[36, 29, 14], [50, 24, 16], [64, 29, 14], [42, 38, 13], [58, 38, 13]].map(([x, y, radius]) => c(x, y, radius, '#f8f1dc')).join('') + t(50, 37, 'Nuvolì', 17, '#1f2f7a') +
+    t(50, 67, 'TOVAGLIOLI SOFT', 7.5, '#fff') + t(50, 78, '38×38 cm · 40 pz', 7, '#fff'))],
   [/^lasagne/i, fatti('Lasagne', 'alla bolognese', [62, 69, 76].map(y => r(26, y, 48, 5, '#b4472a', 2) + r(26, y + 4, 48, 3, '#f3ddb0', 1)).join('') + `<path d="M26 63 Q36 55 46 61 Q58 54 74 63 Z" fill="#f6e6c4"/>`)],
   [/^spaghetti alla chitarra/i, fatti('Spaghetti', 'alla carbonara', disc(50, 75, 30, 14, '#fff', line) + nest(50, 76, '#d98a6a'))],
   [/^spaghetti alla carbonara \(/i, fiordi('SPAGHETTI', 'alla carbonara', nest(50, 70, '#b8434a'))],
