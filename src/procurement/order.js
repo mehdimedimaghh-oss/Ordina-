@@ -61,7 +61,7 @@ export function orderScreen(body, ctx) {
       const id = el.dataset.id, x = all.find(y => y.p.id === id);
       const set = () => { keep(list); draw(); };
       $('.pr-pick', el).onclick = () => { if (list[id]) delete list[id]; else list[id] = first(x); set(); };
-      $$('[data-step]', el).forEach(b => { b.onclick = () => { list[id].n = Math.max(0.5, Math.round((list[id].n + Number(b.dataset.step)) * 100) / 100); set(); }; });
+      $$('[data-step]', el).forEach(b => { b.onclick = () => { const n = Math.round((list[id].n + Number(b.dataset.step)) * 100) / 100; if (n > 0) list[id].n = n; else delete list[id]; set(); }; });
       const i = $('input', el); if (i) i.onchange = () => { const v = Number(i.value.replace(',', '.')); if (v > 0 && v < 100000) list[id].n = v; else toast(L('Check the quantity', 'Controlla la quantità')); set(); };
       const u = $('select', el); if (u) u.onchange = () => { list[id].u = u.value; set(); };
     });

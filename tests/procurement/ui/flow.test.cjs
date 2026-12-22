@@ -38,6 +38,10 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   ok(true, 'right code opens the Order screen');
   const pick = n => page.click(`.pr-pick:has-text("${n}")`);
   await pick('Latte intero'); await pick('Coca-Cola Zero'); await pick('Fanta'); await shot(page, '6-list');
+  const fanta = page.locator('.pr-item', { hasText: 'Fanta' });
+  await fanta.locator('[data-step="-1"]').click();
+  ok(!(await fanta.getAttribute('class')).includes('on') && (await page.locator('#ogo').textContent()).includes('(2)'), 'minus down to 0 takes the product off the list');
+  await pick('Fanta');
   await page.click('#ogo'); await page.waitForSelector('.pr-msg'); await shot(page, '7-messages');
   const card = n => page.locator('.pr-msg', { has: page.locator('h3', { hasText: n }) });
   ok(/Minimo 3 prodotti: ne hai 2, aggiungine 1/.test(await card('GIOA').innerText()), 'two products: minimum warning');
