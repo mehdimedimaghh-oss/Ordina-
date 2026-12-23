@@ -60,6 +60,8 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000b1', 'aal1');
 select pg_temp.ok('buyer with password only: allowed in', procurement.is_buyer() and (select count(*) from procurement.products) >= 2); reset role;
 
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1', 'aal2');
+insert into procurement.stock_counts(product_id, quantity) select id, 3 from procurement.products where name_it = 'p_ca';
+select pg_temp.ok('buyer keeps a count', (select c.quantity from procurement.stock_counts c join procurement.products p on p.id = c.product_id where p.name_it = 'p_ca') = 3);
 select pg_temp.ok('buyer reads the restaurant stock', jsonb_typeof(procurement.restaurant_stock() -> 'items') = 'array');
 select pg_temp.ok('buyer with code: reads', (select count(*) from procurement.products) >= 2);
 insert into procurement.suppliers(code, name) values ('t_new', 'New');

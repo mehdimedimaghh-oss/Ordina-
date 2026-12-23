@@ -41,3 +41,5 @@
 
 .pr-left { font-weight: 600; }
 .pr-left.low { color: #c5221f; }
+.pr-count { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #e3e6ee; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 600; color: #5a6483; }
+.pr-count.low { color: #c5221f; }

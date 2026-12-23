@@ -4,6 +4,7 @@ import { LS } from '../store.js';
 import { toast, copyText, armed } from '../ui.js';
 import { L } from './lang.js';
 import { picture } from './pics.js';
+import * as api from './api.js';
 
 // message wording is always Italian: [one, many]
 const IT = { litre: ['litro', 'litri'], millilitre: ['millilitro', 'millilitri'], kilogram: ['chilo', 'chili'], gram: ['grammo', 'grammi'], piece: ['pezzo', 'pezzi'],
@@ -44,8 +45,13 @@ const rows = d => {
     const link = d.links.find(l => l.product_id === p.id && l.is_primary);
     const counted = d.stock?.items.find(s => SCORTE[s.id]?.includes(p.name_it));
     return { p, cat: cat[p.category_id], link, sup: d.suppliers.find(s => s.id === link?.supplier_id), rule: d.rules.find(r => r.product_id === p.id),
-      left: counted?.left, low: !!counted && counted.left <= d.stock.alert };
+      scorta: !!counted, count: counted ? undefined : d.counts?.find(c => c.product_id === p.id), left: counted?.left, low: !!counted && counted.left <= d.stock.alert };
   });
+};
+// your own counts: low at the product's minimum stock, or at 2 when it has none
+const counted = x => {
+  if (x.count) x.low = Number(x.count.quantity) <= Number(x.rule?.minimum_stock ?? 2);
+  return x;
 };
 // shelves of the order list: similar food together, whoever sells it. Anything else goes under its category.
 // Each pattern is also the order inside its group.
@@ -69,7 +75,7 @@ export function shelves(items) {
 const first = x => (x.rule?.normal_quantity && x.p.stock_unit ? { n: Number(x.rule.normal_quantity), u: x.p.stock_unit } : { n: 1, u: x.link?.purchase_unit || x.p.stock_unit || '' });
 
 export function orderScreen(body, ctx) {
-  const all = rows(ctx.data), list = load();
+  const all = rows(ctx.data).map(counted), list = load();
   for (const id of Object.keys(list)) if (!all.some(x => x.p.id === id && x.sup)) delete list[id];
   if (view === 'messages' && Object.keys(list).length) return messages(body, ctx, all, list);
   view = 'list';
@@ -85,7 +91,9 @@ export function orderScreen(body, ctx) {
       return `<h3 class="pr-sup">${esc(group)}</h3>` + mine.map(x => { const it = list[x.p.id];
         return `<div class="pr-item${it ? ' on' : ''}" data-id="${x.p.id}"><button class="pr-pick" aria-pressed="${!!it}">${picture(ctx.data, x.p, x.cat.name_it)}<span><b>${esc(x.p.name_it)}</b><small>${esc(x.sup.name)}${x.left == null ? '' : ` · <span class="pr-left${x.low ? ' low' : ''}">${x.left ? L(`you have ${x.left}`, `ne hai ${x.left}`) : L('finished', 'finito')}</span>`}</small></span><i>${it ? '✓' : '+'}</i></button>${it ? `<div class="pr-qty">
           <button data-step="-1" aria-label="${L('Less', 'Meno')}">−</button><input inputmode="decimal" value="${fmt(it.n)}" aria-label="${L('Quantity', 'Quantità')}"><button data-step="1" aria-label="${L('More', 'Più')}">+</button>
-          <select aria-label="${L('Unit', 'Unità')}"><option value="">${L('no unit', 'senza unità')}</option>${Object.entries(IT).map(([k, v]) => `<option value="${k}" ${k === it.u ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></div>` : ''}</div>`; }).join('');
+          <select aria-label="${L('Unit', 'Unità')}"><option value="">${L('no unit', 'senza unità')}</option>${Object.entries(IT).map(([k, v]) => `<option value="${k}" ${k === it.u ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></div>` : ''}${x.scorta || !ctx.data.counts ? '' : `<button class="pr-count${x.low ? ' low' : ''}">${x.count
+          ? `${L('you have', 'ne hai')} ${fmt(Number(x.count.quantity))} ${esc(x.count.unit)} · ${String(x.count.counted_on).slice(8, 10)}/${String(x.count.counted_on).slice(5, 7)} ✎`
+          : `${L('count', 'conta')} ✎`}</button>`}</div>`; }).join('');
     }).join('') || `<p class="hint">${L('No product matches.', 'Nessun prodotto corrisponde.')}</p>`;
     const n = Object.keys(list).length;
     $('#ogo', body).textContent = n ? `${L('Write the messages', 'Scrivi i messaggi')} (${n})` : L('Your list is empty', 'La lista è vuota');
@@ -93,6 +101,18 @@ export function orderScreen(body, ctx) {
     $$('.pr-item', body).forEach(el => {
       const id = el.dataset.id, x = all.find(y => y.p.id === id);
       const set = () => { keep(list); draw(); };
+      const cb = $('.pr-count', el);
+      if (cb) cb.onclick = async () => {
+        const v = prompt(`${x.p.name_it}\n${L('How many do you have? Empty = not counted', 'Quanti ne hai? Vuoto = non contato')}`, x.count ? fmt(Number(x.count.quantity)) : '');
+        if (v == null) return;
+        const n = Number(v.trim().replace(',', '.'));
+        if (v.trim() && !(n >= 0 && n < 100000)) return toast(L('Check the quantity', 'Controlla la quantità'));
+        try {
+          if (v.trim()) await api.saveCount(id, { quantity: n, unit: x.count?.unit || '', counted_on: romeNow().date }, !!x.count);
+          else if (x.count) await api.removeCount(id);
+          await ctx.refresh();
+        } catch (e) { toast(e.message, null, null, 5000); }
+      };
       $('.pr-pick', el).onclick = () => { if (list[id]) delete list[id]; else list[id] = first(x); set(); };
       $$('[data-step]', el).forEach(b => { b.onclick = () => { const n = Math.round((list[id].n + Number(b.dataset.step)) * 100) / 100; if (n > 0) list[id].n = n; else delete list[id]; set(); }; });
       const i = $('input', el); if (i) i.onchange = () => { const v = Number(i.value.replace(',', '.')); if (v > 0 && v < 100000) list[id].n = v; else toast(L('Check the quantity', 'Controlla la quantità')); set(); };

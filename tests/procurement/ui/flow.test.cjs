@@ -28,18 +28,18 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
     ok(!(await page.$('#pBody, #pIn, #pGo')), 'a login without role and not listed stays out'); await ctx.close(); }
 
   console.log('Buyer');
-  sql('delete from public.stock');
+  sql('delete from public.stock'); sql('create table kept as select * from procurement.stock_counts'); sql('delete from procurement.stock_counts');
   const { page, errors } = await open('buyer@test.local');
   await page.waitForSelector('.pr-item'); ok(!(await page.$('#pIn, #pGo')), 'password alone opens the Order screen');
   const heads = await page.locator('#olist h3').allTextContents();
   ok(heads.slice(0, 4).join('|') === 'Latte, yogurt e burro|Formaggi|Salumi e affettati|Succhi di frutta', 'similar food is grouped first, hidden meat is gone');
   const names = await page.locator('.pr-item b').allTextContents();
-  ok(names.slice(0, 5).join('|') === 'Latte di soia Barista 1 L|Latte intero|Yogurt bianco|Yogurt misto|Burro', 'milk, yogurt and butter one under the other');
+  ok(names.slice(0, 7).join('|') === 'Latte di avena 1 L|Latte di soia Barista 1 L|Latte intero|Latte intero UHT 1 L|Yogurt bianco|Yogurt misto|Burro', 'milk, yogurt and butter one under the other');
   ok(names.join('|').includes('Prosciutto cotto affettato|Prosciutto crudo affettato|Mortadella affettata'), 'cold cuts together');
   ok(names.join('|').includes('Succo ACE|Succo ananas|Succo arancia rossa'), 'the three juices together');
   for (const n of ['Ricotta', 'Mozzarelline (ovoline)', 'Donuts', 'Sciroppo d’acero'.replace('’', "'"), 'Caffè']) ok(names.includes(n), `${n} is on the list`);
-  ok(!names.some(n => /^(Carne|Pollo|Pesce|Succhi di frutta)$/.test(n)) && names.length === 109, 'meat, chicken, fish and the old juice line are hidden');
-  ok(await page.locator('.pr-item svg.pr-art').count() === 60, 'the photographed products have their own drawing');
+  ok(!names.some(n => /^(Carne|Pollo|Pesce|Succhi di frutta)$/.test(n)) && (console.log('    N', names.length, await page.locator('.pr-item svg.pr-art').count()), names.length === 117), 'meat, chicken, fish and the old juice line are hidden');
+  ok(await page.locator('.pr-item svg.pr-art').count() === 69, 'the photographed products have their own drawing');
   if (process.env.SHOTS) {
     await page.setViewportSize({ width: 390, height: 844 });
     const all = await page.$$eval('.pr-item', els => els.filter(e => e.querySelector('svg.pr-art')).map(e => e.querySelector('svg').outerHTML + '<p>' + e.querySelector('b').textContent + '</p>'));
@@ -82,7 +82,7 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   await page.waitForSelector('#fPic img'); await shot(page, '8-photo');
   ok(sql('select count(*) from procurement.product_images') === '1' && Number(sql('select length(image) from procurement.product_images')) < 20000, 'photo saved, made small');
   await page.click('#prSheet [data-close]'); await page.click('[data-tab=order]'); await page.waitForSelector('.pr-item img'); await shot(page, '9-pictures');
-  ok((await page.locator('.pr-item', { hasText: 'Latte intero' }).locator('small').textContent()) === 'Latte Hotel', 'each product shows its supplier');
+  ok((await page.locator('.pr-item', { hasText: /Latte intero(?! UHT)/ }).locator('small').textContent()) === 'Latte Hotel', 'each product shows its supplier');
   ok((await page.$$('.pr-item .pr-pic')).length === (await page.$$('.pr-item')).length, 'every product has a picture or icon');
   await page.click('[data-tab=products]');
   await page.click('#padd'); await page.fill('#fName', 'Prodotto di prova');
@@ -104,6 +104,15 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   ok(/Dolce della casa: 0/.test(await page.locator('#oother').innerText()), 'a counted dish without a product is still listed');
   await shot(page, '10-scorta');
   ok(sql('select count(*) from public.stock') === '3', 'the restaurant stock is only read');
+  sql('insert into procurement.stock_counts select * from kept on conflict do nothing');
+  await page.reload(); await page.waitForSelector('.pr-count');
+  const row = n => page.locator('.pr-item', { hasText: n }).locator('.pr-count');
+  ok((await row('Zucchero monodose').textContent()) === 'ne hai 10 kg · 23/12 ✎', 'your count is shown with its date');
+  ok(/low/.test(await row('Carta forno').getAttribute('class')), 'a low count is marked');
+  page.once('dialog', d => d.accept('6')); await row('Carta forno').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('.pr-item')].some(e => /Carta forno/.test(e.textContent) && /ne hai 6/.test(e.textContent)));
+  ok(sql("select quantity from procurement.stock_counts c join procurement.products p on p.id = c.product_id where p.name_it = 'Carta forno'") === '6', 'a new count is saved');
+  await shot(page, '11-counts');
   await page.click('#pOut'); await page.waitForSelector('#lf'); ok(true, 'log out returns to the sign-in screen');
   await page.click('[data-k=owner]'); await page.fill('#le', 'buyer@test.local'); await page.fill('#lp', 'x'); await page.click('#lf button[type=submit]');
   await page.waitForSelector('.pr-item'); ok(!(await page.$('#pIn')), 'next sign-in asks no code');

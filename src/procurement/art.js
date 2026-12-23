@@ -68,6 +68,23 @@ const fatti = (title, sub, food) => svg(r(6, 10, 88, 82, '#fbf9f3', 16, line) + 
   `<path d="M42 24 Q44 13 54 13 Q64 13 66 24 Z" fill="#e89a2c"/>` + t(50, 37, 'Fatti per te', 12, '#4a2030', 'font-style="italic"') + t(50, 48, title, 9, '#8c2440') + t(50, 56, sub, 7, '#8c2440') + food);
 
 const ART = [
+  [/^crostata di fragole/i, svg(c(50, 50, 45, '#c98c3e') + c(50, 50, 38, '#b3202c') + `<path d="M20 28 L72 82 M34 16 L86 68 M14 48 L52 86 M52 13 L88 48 M80 28 L28 82 M66 16 L14 68 M48 13 L12 48 M86 52 L52 86" stroke="#eab866" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="50" r="41.5" fill="none" stroke="#c98c3e" stroke-width="7" stroke-dasharray="7 2"/>`)],
+  [/^crostata di albicocche/i, svg(c(50, 50, 45, '#c98c3e') + c(50, 50, 38, '#e8891c') + `<path d="M20 28 L72 82 M34 16 L86 68 M14 48 L52 86 M52 13 L88 48 M80 28 L28 82 M66 16 L14 68 M48 13 L12 48 M86 52 L52 86" stroke="#eab866" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="50" r="41.5" fill="none" stroke="#c98c3e" stroke-width="7" stroke-dasharray="7 2"/>`)],
+  [/^ciambellone/i, svg(c(50, 50, 45, '#c8883a') + c(50, 50, 38, '#dfa552') + c(50, 50, 13, '#8a5a26') + c(50, 50, 10, '#f3f5f9') +
+    dashes([[30, 26, 20], [52, 18, 70], [68, 30, 130], [78, 50, 10], [68, 70, 60], [48, 80, 100], [28, 68, 150], [20, 48, 40]], '#fbf3e2'))],
+  [/avena/i, svg(r(28, 8, 44, 88, '#fbf9f4', 3, line) + disc(56, 22, 14, 10, '#f2a12c') + t(56, 25, 'BONTÀ', 7, '#fff') +
+    `<g transform="rotate(-90 40 56)">` + t(40, 58, 'AVENA&GUSTO', 9.5, '#8c2440') + '</g>' + `<path d="M50 50 L68 50 L65 68 L53 68 Z" fill="#fff" stroke="#c4532c" stroke-width="1.5"/>` + c(50, 83, 10, '#d8262c') + t(50, 82, 'LATTE', 5.5, '#fff') + t(50, 88, 'SANO', 5.5, '#fff'))],
+  [/latte intero uht/i, svg(r(28, 12, 44, 84, '#3db3a6', 3) + r(28, 12, 44, 7, '#f4f4f0') + r(42, 4, 16, 9, '#fff', 2, line) + t(50, 36, 'GRANAROLO', 7.2, '#fff') +
+    t(50, 52, 'INTERO', 11, '#fff') + t(50, 62, 'UHT 1 L', 7, '#fff') + r(28, 76, 44, 20, '#f4f4f0') + `<path d="M34 92 v-8 h10 l3 -4 h3 v4 h-2 v8 h-2 v-5 h-8 v5 Z M60 92 v-10 l6 -5 6 5 v10 Z" fill="#14605a"/>`)],
+  [/corn ?flakes/i, svg(r(20, 6, 60, 90, '#8b8fd0', 3) + `<path d="M20 6 L80 6 L80 46 Q50 62 20 40 Z" fill="#f6f1e2"/>` + r(41, 10, 18, 17, '#1f2a5a', 2) + t(50, 18, 'NUTRI', 5.5, '#fff') + t(50, 24, 'FREE', 6, '#fff') +
+    t(50, 41, 'CornFlakes', 11, '#1f2a5a') + disc(48, 72, 24, 18, '#fff', 'stroke="#e9a21c" stroke-width="2"') + dots([[36, 68], [46, 62], [58, 66], [42, 76], [54, 77], [64, 74], [50, 70], [32, 75]], '#e9a640', 5.5))],
+  [/muesli/i, svg(`<path d="M22 16 L78 16 L84 90 Q50 98 16 90 Z" fill="#7a3f22"/>` + r(30, 8, 40, 9, '#3f8f52', 2) + disc(50, 56, 27, 27, '#e8e4dc') +
+    dots([[38, 46], [52, 40], [62, 50], [44, 58], [58, 62], [36, 66], [50, 72], [66, 66], [54, 52]], '#d3a25a', 6) + dots([[46, 48], [60, 70], [40, 56]], '#4a2314', 3.5) + t(50, 27, 'MUESLI', 10, '#f6e2c4'))],
+  [/^camomilla/i, svg(r(24, 8, 52, 86, '#fbeea0', 4) + r(30, 22, 40, 14, '#d9b878', 3) + t(50, 32, 'TWININGS', 7.5, '#1d1d1d') + t(50, 50, 'Camomilla', 10.5, '#1f7a44') +
+    [[38, 68], [62, 76], [58, 14]].map(([x, y]) => [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="${x}" cy="${y - 6}" rx="2.6" ry="6" fill="#fff" transform="rotate(${a} ${x} ${y})"/>`).join('') + c(x, y, 4, '#f0941c')).join(''))],
+  [/^olio extra/i, svg(r(18, 18, 64, 76, '#fbfaf7', 3, line) + disc(50, 40, 21, 17, '#1f7a44') + `<path d="M50 25 q7 9 0 12 q-7 -3 0 -12 Z" fill="#f2c62c"/>` + t(50, 45, 'CONDI', 8, '#fff') + t(50, 52, '&CONDÌ', 8, '#fff') +
+    r(27, 56, 46, 7, '#f2c62c', 2) + t(50, 75, 'olio extra', 11, '#10402a') + t(50, 86, 'vergine di oliva', 8, '#10402a'))],
+  [/^carta forno/i, roll(r(6, 36, 88, 28, '#fbfaf6', 2, line) + `<path d="M60 36 L94 36 L94 64 L46 64 Z" fill="#c2621f"/><path d="M60 36 L72 64 L80 36 L94 64" stroke="#e8913c" stroke-width="3" fill="none"/>` + t(32, 54, 'carta forno', 10, '#a04a1c'))],
   [/ichnusa/i, svg(`<path d="M41 8 L59 8 L59 24 Q76 34 76 48 L76 90 Q76 96 70 96 L30 96 Q24 96 24 90 L24 48 Q24 34 41 24 Z" fill="#5a2a0c"/>` + r(40, 3, 20, 7, '#d8382a', 2) +
     r(24, 50, 52, 34, '#eee6bd') + r(42, 50, 16, 10, '#d8382a') + r(42, 75, 16, 9, '#d8382a') + dots([[31, 56], [69, 56], [31, 79], [69, 79]], '#222', 4) +
     t(50, 70, 'ichnusa', 13, '#141414') + t(50, 75, 'NON FILTRATA', 5, '#141414'))],

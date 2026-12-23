@@ -14,7 +14,10 @@ export async function loadCatalogue() {
   // photos are optional: without their table (SQL not run yet) the icons are shown
   const pics = await db().from('product_images').select('*');
   const images = Object.fromEntries((pics.data || []).map(x => [x.product_id, x.image]));
-  return { departments, categories, suppliers, contacts, products, links, rules, schedules, images, stock: await restaurantStock() };
+  // optional like the photos: null until its table exists
+  const c = await db().from('stock_counts').select('*');
+  const counts = c.error ? null : c.data;
+  return { departments, categories, suppliers, contacts, products, links, rules, schedules, images, counts, stock: await restaurantStock() };
 }
 // the restaurant's Scorte, read only; null when it cannot be read (SQL not run yet)
 export async function restaurantStock() {
@@ -27,6 +30,10 @@ export const saveImage = (product_id, image, exists) => must(exists
   ? db().from('product_images').update({ image }).eq('product_id', product_id).select().single()
   : db().from('product_images').insert({ product_id, image }).select().single());
 export const removeImage = product_id => must(db().from('product_images').delete().eq('product_id', product_id));
+export const saveCount = (product_id, values, exists) => must(exists
+  ? db().from('stock_counts').update(values).eq('product_id', product_id).select().single()
+  : db().from('stock_counts').insert({ product_id, ...values }).select().single());
+export const removeCount = product_id => must(db().from('stock_counts').delete().eq('product_id', product_id));
 export const remove = (table, id) => must(db().from(table).delete().eq('id', id));
 
 // ---------- second factor (authenticator app) ----------
