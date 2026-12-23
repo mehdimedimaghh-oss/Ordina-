@@ -25,28 +25,44 @@ export function romeNow(at = new Date()) {
   const date = `${p.year}-${p.month}-${p.day}`;
   return { date, time: `${p.hour}:${p.minute}`, weekday: new Date(date + 'T12:00:00Z').getUTCDay() || 7 };
 }
+// what each line of the restaurant's Scorte is called here
+const SCORTE = {
+  'lasagne': ['Lasagne alla bolognese'], 'carbonara': ['Spaghetti alla carbonara (Fiordiprimi)', 'Spaghetti alla chitarra alla carbonara (Fatti per te)'],
+  'ravioli': ['Ravioli con pomodoro datterino e basilico'], 'polpette': ['Polpette al sugo di pomodoro e piselli'], 'filetto': ['Filetto di pollo con funghi e patate'],
+  'spag-pom': ['Spaghetto al pomodoro'], 'pasta-speck': ['Pasta fatta in casa con speck e funghi'], 'zuppa': ['Zuppa di cereali e legumi'], 'risotto': ['Risotto ai funghi porcini'],
+  'cotoletta': ['Cotoletta di pollo con patate a spicchi'], 'cacio-pepe': ['Spaghetti cacio e pepe'], 'parmigiana': ['Melanzane alla parmigiana'], 'pinsa-base': ['Pinsa (basi)'],
+  'souffle-cioc': ['Soufflé al cioccolato'], 'souffle-pist': ['Soufflé al pistacchio'], 'tiramisu': ['Tiramisù'],
+  'bianco-b': ['Chardonnay Lazio'], 'gewurz-b': ["Gewürztraminer d'Isera"], 'ribolla-b': ['Ribolla Gialla'], 'malvasia-b': ['Malvasia'],
+  'rosso-b': ["Montepulciano d'Abruzzo"], 'syrah-b': ['Syrah Divina'], 'merlot-b': ['Merlot Villa Dugo FVG 2024'],
+  'prosecco-b': ['Prosecco Gemin DOC Treviso Extra Dry'], 'champ-mumm': ['Champagne Grand Cordon Mumm'], 'champ-moet-rosso': ['Moët & Chandon Impérial Rosso'],
+  'franciacorta-magnum': ['Franciacorta Magnum 1,5 L Tenuta Martinelli Brut DOCG'], 'birra': ['Birra Peroni', 'Birra Ichnusa Non Filtrata'],
+  'acqua': ['Acqua minerale 0,50 L'], 'coca': ['Coca-Cola'], 'coca-zero': ['Coca-Cola Zero'], 'fanta': ['Fanta'], 'schweppes': ['Schweppes tonica'], 'redbull': ['Red Bull 0,25 L'],
+};
 const rows = d => {
   const cat = Object.fromEntries(d.categories.map(c => [c.id, c]));
   return d.products.filter(p => p.status !== 'inactive').map(p => {
     const link = d.links.find(l => l.product_id === p.id && l.is_primary);
-    return { p, cat: cat[p.category_id], link, sup: d.suppliers.find(s => s.id === link?.supplier_id), rule: d.rules.find(r => r.product_id === p.id) };
+    const counted = d.stock?.items.find(s => SCORTE[s.id]?.includes(p.name_it));
+    return { p, cat: cat[p.category_id], link, sup: d.suppliers.find(s => s.id === link?.supplier_id), rule: d.rules.find(r => r.product_id === p.id),
+      left: counted?.left, low: !!counted && counted.left <= d.stock.alert };
   });
 };
 // shelves of the order list: similar food together, whoever sells it. Anything else goes under its category.
 // Each pattern is also the order inside its group.
 const GROUPS = [
   ['Latte, yogurt e burro', [/^latte/i, /^yogurt/i, /^burro/i]],
-  ['Formaggi', [/philadelphia/i, /formagg/i, /ricotta/i, /mozzarell/i]],
-  ['Salumi e affettati', [/prosciutto/i, /mortadella/i, /salame/i, /speck/i, /bresaola/i, /tacchino/i]],
+  ['Formaggi', [/^philadelphia/i, /^formagg/i, /^ricotta/i, /^mozzarell/i]],
+  ['Salumi e affettati', [/^prosciutto/i, /^mortadella/i, /^salame/i, /^speck/i, /^bresaola/i, /^tacchino/i]],
   ['Carne, pollo e pesce', [/^carne/i, /^pollo/i, /^pesce/i]],
   ['Succhi di frutta', [/^succ/i]]];
 export function shelves(items) {
-  const out = new Map(GROUPS.map(([name]) => [name, []]));
+  const LOW = 'Da ordinare';
+  const out = new Map([[LOW, []], ...GROUPS.map(([name]) => [name, []])]);
   const place = x => GROUPS.find(([, re]) => re.some(r => r.test(x.p.name_it)));
   const rank = x => (place(x) ? place(x)[1].findIndex(r => r.test(x.p.name_it)) : 0);
-  for (const x of items) { const name = place(x)?.[0] || x.cat.name_it; if (!out.has(name)) out.set(name, []); out.get(name).push(x); }
+  for (const x of items) { const name = x.low ? LOW : place(x)?.[0] || x.cat.name_it; if (!out.has(name)) out.set(name, []); out.get(name).push(x); }
   for (const list of out.values()) list.sort((a, b) => rank(a) - rank(b) || a.p.name_it.localeCompare(b.p.name_it, 'it'));
-  const fixed = GROUPS.map(([name]) => name);
+  const fixed = [LOW, ...GROUPS.map(([name]) => name)];
   return [...out].filter(([, l]) => l.length).sort(([a], [b]) => (fixed.indexOf(a) + 1 || 99) - (fixed.indexOf(b) + 1 || 99) || a.localeCompare(b, 'it'));
 }
 // usual amount (in stock units) when known, otherwise 1 purchase unit
@@ -60,13 +76,14 @@ export function orderScreen(body, ctx) {
   body.innerHTML = `<p class="hint">${L('Tap a product to add it. Tap it again to remove it.', 'Tocca un prodotto per aggiungerlo. Toccalo di nuovo per toglierlo.')}</p>
     <div class="pr-tools"><input type="search" id="oq" class="pr-search" placeholder="${L('Search a product', 'Cerca un prodotto')}" value="${esc(q)}">
       <select id="odep" class="pr-search"><option value="">${L('All departments', 'Tutti i reparti')}</option>${ctx.data.departments.map(x => `<option value="${esc(x.code)}" ${x.code === dep ? 'selected' : ''}>${esc(x.name_it)}</option>`).join('')}</select></div>
-    <div id="olist"></div><div class="pr-foot"><button class="btn primary block" id="ogo"></button></div>`;
+    ${ctx.data.stock ? '' : `<p class="pr-warn">${L('The restaurant stock cannot be read yet.', 'La scorta del ristorante non si può ancora leggere.')}</p>`}
+    <div id="olist"></div><div id="oother"></div><div class="pr-foot"><button class="btn primary block" id="ogo"></button></div>`;
   const draw = () => {
     const s = q.trim().toLowerCase();
     const shown = all.filter(x => x.sup && (!s || x.p.name_it.toLowerCase().includes(s)) && (!dep || x.cat.department_code === dep));
     $('#olist', body).innerHTML = shelves(shown).map(([group, mine]) => {
       return `<h3 class="pr-sup">${esc(group)}</h3>` + mine.map(x => { const it = list[x.p.id];
-        return `<div class="pr-item${it ? ' on' : ''}" data-id="${x.p.id}"><button class="pr-pick" aria-pressed="${!!it}">${picture(ctx.data, x.p, x.cat.name_it)}<span><b>${esc(x.p.name_it)}</b><small>${esc(x.sup.name)}</small></span><i>${it ? '✓' : '+'}</i></button>${it ? `<div class="pr-qty">
+        return `<div class="pr-item${it ? ' on' : ''}" data-id="${x.p.id}"><button class="pr-pick" aria-pressed="${!!it}">${picture(ctx.data, x.p, x.cat.name_it)}<span><b>${esc(x.p.name_it)}</b><small>${esc(x.sup.name)}${x.left == null ? '' : ` · <span class="pr-left${x.low ? ' low' : ''}">${x.left ? L(`you have ${x.left}`, `ne hai ${x.left}`) : L('finished', 'finito')}</span>`}</small></span><i>${it ? '✓' : '+'}</i></button>${it ? `<div class="pr-qty">
           <button data-step="-1" aria-label="${L('Less', 'Meno')}">−</button><input inputmode="decimal" value="${fmt(it.n)}" aria-label="${L('Quantity', 'Quantità')}"><button data-step="1" aria-label="${L('More', 'Più')}">+</button>
           <select aria-label="${L('Unit', 'Unità')}"><option value="">${L('no unit', 'senza unità')}</option>${Object.entries(IT).map(([k, v]) => `<option value="${k}" ${k === it.u ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></div>` : ''}</div>`; }).join('');
     }).join('') || `<p class="hint">${L('No product matches.', 'Nessun prodotto corrisponde.')}</p>`;
@@ -82,6 +99,9 @@ export function orderScreen(body, ctx) {
       const u = $('select', el); if (u) u.onchange = () => { list[id].u = u.value; set(); };
     });
   };
+  // counted in Scorte but not a product here: said, never dropped silently
+  const other = (ctx.data.stock?.items || []).filter(s => !all.some(x => x.sup && SCORTE[s.id]?.includes(x.p.name_it)));
+  if (other.length) $('#oother', body).innerHTML = `<h3 class="pr-sup">${L('Also in the stock count', 'Anche in scorta')}</h3><p class="hint">${other.map(s => `${esc(s.name)}: ${s.left}${s.left <= ctx.data.stock.alert ? ' ⚠️' : ''}`).join('<br>')}</p>`;
   $('#oq', body).oninput = e => { q = e.target.value; draw(); };
   $('#odep', body).onchange = e => { dep = e.target.value; draw(); };
   $('#ogo', body).onclick = () => { view = 'messages'; orderScreen(body, ctx); scrollTo(0, 0); };

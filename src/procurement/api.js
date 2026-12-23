@@ -14,7 +14,12 @@ export async function loadCatalogue() {
   // photos are optional: without their table (SQL not run yet) the icons are shown
   const pics = await db().from('product_images').select('*');
   const images = Object.fromEntries((pics.data || []).map(x => [x.product_id, x.image]));
-  return { departments, categories, suppliers, contacts, products, links, rules, schedules, images };
+  return { departments, categories, suppliers, contacts, products, links, rules, schedules, images, stock: await restaurantStock() };
+}
+// the restaurant's Scorte, read only; null when it cannot be read (SQL not run yet)
+export async function restaurantStock() {
+  const { data, error } = await db().rpc('restaurant_stock');
+  return error ? null : data;
 }
 // a new row when there is no id; .single() makes a refused or missing row an error, never a silent "saved"
 export const save = (table, id, values) => must(id ? db().from(table).update(values).eq('id', id).select().single() : db().from(table).insert(values).select().single());

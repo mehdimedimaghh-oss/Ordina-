@@ -38,3 +38,6 @@
 .pr-msg textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:12px;margin-bottom:8px}
 .pr-msg .btn{margin-top:8px}
 .pr-warn{background:var(--warn-bg);color:var(--warn);font-weight:700;border-radius:10px;padding:10px 12px;margin:0 0 8px}
+
+.pr-left { font-weight: 600; }
+.pr-left.low { color: #c5221f; }

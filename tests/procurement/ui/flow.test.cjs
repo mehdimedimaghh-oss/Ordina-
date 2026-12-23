@@ -28,6 +28,7 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
     ok(!(await page.$('#pBody, #pIn, #pGo')), 'a login without role and not listed stays out'); await ctx.close(); }
 
   console.log('Buyer');
+  sql('delete from public.stock');
   const { page, errors } = await open('buyer@test.local');
   await page.waitForSelector('.pr-item'); ok(!(await page.$('#pIn, #pGo')), 'password alone opens the Order screen');
   const heads = await page.locator('#olist h3').allTextContents();
@@ -37,8 +38,8 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   ok(names.join('|').includes('Prosciutto cotto affettato|Prosciutto crudo affettato|Mortadella affettata'), 'cold cuts together');
   ok(names.join('|').includes('Succo ACE|Succo ananas|Succo arancia rossa'), 'the three juices together');
   for (const n of ['Ricotta', 'Mozzarelline (ovoline)', 'Donuts', 'Sciroppo d’acero'.replace('’', "'"), 'Caffè']) ok(names.includes(n), `${n} is on the list`);
-  ok(!names.some(n => /^(Carne|Pollo|Pesce|Succhi di frutta)$/.test(n)) && names.length === 98, 'meat, chicken, fish and the old juice line are hidden');
-  ok(await page.locator('.pr-item svg.pr-art').count() === 59, 'the photographed products have their own drawing');
+  ok(!names.some(n => /^(Carne|Pollo|Pesce|Succhi di frutta)$/.test(n)) && names.length === 109, 'meat, chicken, fish and the old juice line are hidden');
+  ok(await page.locator('.pr-item svg.pr-art').count() === 60, 'the photographed products have their own drawing');
   if (process.env.SHOTS) {
     await page.setViewportSize({ width: 390, height: 844 });
     const all = await page.$$eval('.pr-item', els => els.filter(e => e.querySelector('svg.pr-art')).map(e => e.querySelector('svg').outerHTML + '<p>' + e.querySelector('b').textContent + '</p>'));
@@ -95,6 +96,14 @@ const ok = (c, m) => { c ? passed++ : failed++; console.log(c ? '  PASS' : '  FA
   ok(sql("select whatsapp from procurement.supplier_contacts") === '+393330000000', 'WhatsApp number saved');
   await page.reload(); await page.waitForSelector('.pr-item'); ok(true, 'reload stays signed in');
   ok(!(await page.evaluate(() => Object.keys(localStorage).some(k => /Latte|FAIC|3930000/.test(localStorage[k])))), 'no procurement data kept on the device');
+  sql("insert into public.stock(item_id, remaining) values ('lasagne', 1), ('ravioli', 9), ('dolce-casa', 0)");
+  await page.click('[data-tab=products]'); await page.click('[data-tab=order]'); await page.waitForSelector('.pr-left');
+  ok((await page.locator('#olist h3').first().textContent()) === 'Da ordinare', 'what is running low is on top');
+  ok((await page.locator('.pr-item', { hasText: 'Lasagne alla bolognese' }).locator('.pr-left.low').textContent()) === 'ne hai 1', 'low dish: count shown and marked');
+  ok((await page.locator('.pr-item', { hasText: 'Ravioli con pomodoro' }).locator('.pr-left:not(.low)').textContent()) === 'ne hai 9', 'enough in stock: count shown, not marked');
+  ok(/Dolce della casa: 0/.test(await page.locator('#oother').innerText()), 'a counted dish without a product is still listed');
+  await shot(page, '10-scorta');
+  ok(sql('select count(*) from public.stock') === '3', 'the restaurant stock is only read');
   await page.click('#pOut'); await page.waitForSelector('#lf'); ok(true, 'log out returns to the sign-in screen');
   await page.click('[data-k=owner]'); await page.fill('#le', 'buyer@test.local'); await page.fill('#lp', 'x'); await page.click('#lf button[type=submit]');
   await page.waitForSelector('.pr-item'); ok(!(await page.$('#pIn')), 'next sign-in asks no code');

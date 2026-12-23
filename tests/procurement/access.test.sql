@@ -48,6 +48,7 @@ begin
   perform pg_temp.refused(who || ': cannot insert', 'insert into procurement.suppliers(code, name) values (''x'', ''x'')');
   perform pg_temp.refused(who || ': cannot add itself to the access list', 'insert into procurement.access(user_id) values (auth.uid())');
   perform pg_temp.refused(who || ': server check refuses', 'select procurement.require_buyer()');
+  perform pg_temp.refused(who || ': cannot read the restaurant stock here', 'select procurement.restaurant_stock()');
 end $$;
 
 select pg_temp.login('');                                                  select pg_temp.locked_out('anonymous');              reset role;
@@ -59,6 +60,7 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000b1', 'aal1');
 select pg_temp.ok('buyer with password only: allowed in', procurement.is_buyer() and (select count(*) from procurement.products) >= 2); reset role;
 
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1', 'aal2');
+select pg_temp.ok('buyer reads the restaurant stock', jsonb_typeof(procurement.restaurant_stock() -> 'items') = 'array');
 select pg_temp.ok('buyer with code: reads', (select count(*) from procurement.products) >= 2);
 insert into procurement.suppliers(code, name) values ('t_new', 'New');
 update procurement.products set notes = 'seen' where name_it = 'p_ca';

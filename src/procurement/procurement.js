@@ -72,9 +72,17 @@ async function shell(app) {
   const ctx = {
     get data() { return data; },
     async refresh() { try { data = await api.loadCatalogue(); } catch (e) { toast(e.message, null, null, 5000); } show(); },
-    go(t) { tab = t; $$('.otabs button', app).forEach(x => x.classList.toggle('on', x.dataset.tab === t)); show(); },
+    go(t) { tab = t; $$('.otabs button', app).forEach(x => x.classList.toggle('on', x.dataset.tab === t)); show(); if (t === 'order') recount(); },
   };
   const show = () => ({ order: orderScreen, today: todayScreen, products: productsScreen, suppliers: suppliersScreen })[tab]($('#pBody'), ctx);
+  // the waiters keep counting: read the stock again, without touching messages being written
+  async function recount() {
+    const s = await api.restaurantStock();
+    if (!s || JSON.stringify(s) === JSON.stringify(data.stock)) return;
+    data.stock = s;
+    if (tab === 'order' && $('#olist', app)) show();
+  }
+  document.onvisibilitychange = () => { if (!document.hidden && app.querySelector('.pr')) recount(); };
   $$('.otabs button', app).forEach(b => { b.onclick = () => ctx.go(b.dataset.tab); });
   show();
 }
