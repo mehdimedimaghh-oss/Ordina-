@@ -84,8 +84,8 @@ async function dashboard(body) {
   stats($('#dRight', body), orders, rg, body);
 }
 
-// the day's exact total, euros on one line and cents under them (fits the small day box)
-const calAmt = t => { const [e, c] = Number(t).toFixed(2).split('.'); return `<span>${e.length > 3 ? "" : "€"}${e}</span><span class="ct">,${c}</span>`; };   // no € from 1000, so it still fits on small phones
+// the day's exact total, one line, no € so it fits the small day box (18,50 · 1144,50)
+const calAmt = t => Number(t).toFixed(2).replace('.', ',');
 async function calendar(el, body, rg) {
   const [Y, M] = calMonth.split('-').map(Number);
   const first = `${calMonth}-01`, days = new Date(Date.UTC(Y, M, 0)).getUTCDate(), last = `${calMonth}-${String(days).padStart(2, '0')}`;
