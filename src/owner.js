@@ -84,6 +84,8 @@ async function dashboard(body) {
   stats($('#dRight', body), orders, rg, body);
 }
 
+// the day's exact total, euros on one line and cents under them (fits the small day box)
+const calAmt = t => { const [e, c] = Number(t).toFixed(2).split('.'); return `<span>${e.length > 3 ? "" : "€"}${e}</span><span class="ct">,${c}</span>`; };   // no € from 1000, so it still fits on small phones
 async function calendar(el, body, rg) {
   const [Y, M] = calMonth.split('-').map(Number);
   const first = `${calMonth}-01`, days = new Date(Date.UTC(Y, M, 0)).getUTCDate(), last = `${calMonth}-${String(days).padStart(2, '0')}`;
@@ -94,7 +96,7 @@ async function calendar(el, body, rg) {
       <div class="cal">${wd.map(d => `<span class="wd">${d}</span>`).join('')}${'<button disabled></button>'.repeat(lead)}`;
     for (let i = 1; i <= days; i++) {
       const k = `${calMonth}-${String(i).padStart(2, '0')}`, t = totals[k];
-      h += `<button data-day="${k}" class="${t ? 'has' : ''}${k === sel ? ' sel' : ''}${k >= rg[0] && k <= rg[1] && k !== sel ? ' in' : ''}${k === today() ? ' today' : ''}" aria-label="${k}${t ? ', ' + eur(t) : ''}"><b>${i}</b><small class="num">${t ? eurShort(Math.round(t)) : ''}</small></button>`;
+      h += `<button data-day="${k}" class="${t ? 'has' : ''}${k === sel ? ' sel' : ''}${k >= rg[0] && k <= rg[1] && k !== sel ? ' in' : ''}${k === today() ? ' today' : ''}" aria-label="${k}${t ? ', ' + eur(t) : ''}"><b>${i}</b><small class="num calamt">${t ? calAmt(t) : ''}</small></button>`;
     }
     el.innerHTML = h + '</div>';
     $$('[data-m]', el).forEach(b => { b.onclick = () => { const d = new Date(Date.UTC(Y, M - 1 + +b.dataset.m, 1)); calMonth = d.toISOString().slice(0, 7); calendar(el, body, rg); }; });
