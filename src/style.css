@@ -880,3 +880,10 @@ button,a,input,label,.card,.tile{touch-action:manipulation}
 .rq-badge{position:fixed;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:59;min-width:60px;height:60px;border-radius:30px;border:0;
   background:var(--bar);color:#fff;font-size:20px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3),0 0 0 3px #F2C933;animation:rqpulse 1.4s ease-in-out infinite}
 @keyframes rqpulse{50%{transform:scale(1.06)}}
+
+/* room order: the waiter chooses the arrival time */
+.rq-eta{margin-top:14px;padding:14px;border-radius:14px;background:#f4f1e8}
+.rq-eta>b{display:block;font-size:16px;margin-bottom:10px}
+.rq-etas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rq-etas .btn{min-height:52px;font-size:17px;font-weight:700}
+.rq-back{margin-top:10px;width:100%}

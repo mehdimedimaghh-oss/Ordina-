@@ -200,3 +200,14 @@ On each device, open the website link once:
    Confirmed tests are saved with the note "🧪 PROVA (da cancellare)": delete them in the history afterwards, or press **Decline**.
 7. Switch ON for guests: SQL Editor → `update settings set value = 'true' where key = 'room_orders_live';`
    Switch OFF again: the same with `'false'`.
+
+## Step 22 — Room orders: arrival time + tracker, QR menu in 6 languages
+
+Run once in Supabase → SQL Editor (safe to run again; nothing is deleted):
+`supabase/migrations/20261229000000_room_tracker.sql`
+— or on the phone: `supabase/phone/room-part5.sql`, then `room-part6.sql`.
+
+- Waiter: **Confirm** → choose the time (10 / 15 / 20 / 30 / 45 / 60 min). The guest sees a live tracker with the arrival time.
+- QR menu: language menu at the top: Italiano, English, Français, Español, Deutsch, Русский.
+  Texts for French, Spanish, German and Russian are in `public/rooftop/i18n.js` (menu page) and `public/rooftop/room-order.js` (ordering).
+- Before opening time the "Order to your room" button is locked with "Kitchen opens at 17:00 😊"; it unlocks by itself at 17:00 (from the `room_hours` setting).

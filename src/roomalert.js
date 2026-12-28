@@ -7,7 +7,8 @@ import { t, getLang } from './i18n.js';
 import { toast } from './ui.js';
 
 const BLD = { HCO: 'Hotel Concordia', DEP: 'Private Dependance' };
-let audio = null, ringT = null, el = null, shownId = null, busy = false, pollT = null, hiddenForPin = false;
+let audio = null, ringT = null, el = null, shownId = null, busy = false, pollT = null, hiddenForPin = false, etaFor = null;
+const ETAS = [10, 15, 20, 30, 45, 60];   // minutes the waiter can choose; the guest sees a live countdown
 const silenced = new Set();   // requests this device has already looked at (the alarm stops; the card stays until answered)
 
 const staff = () => S.session && (S.role === 'staff' || S.role === 'owner') && location.hash !== '#reception';
@@ -67,26 +68,31 @@ function draw() {
       <li class="fee"><span class="q">+</span><span class="n">${t('roomService')}</span><span class="p">${eur(r.room_fee)}</span></li></ul>
     ${r.note ? `<div class="rq-note">“${esc(r.note)}”</div>` : ''}
     <div class="rq-tot"><span>${it ? 'Totale' : 'Total'}</span><b>${eur(sub + Number(r.room_fee))}</b></div>
-    <div class="rq-pay">${t('roomOrderNb')} · ${r.lang === 'en' ? 'EN' : 'IT'}</div>
-    <div class="rq-act">
+    <div class="rq-pay">${t('roomOrderNb')} · ${esc(String(r.lang || 'it').toUpperCase())}</div>
+    ${etaFor === r.id ? `<div class="rq-eta"><b>⏱ ${t('roomOrderEta')}</b><div class="rq-etas">${ETAS.map(m => `<button class="btn" data-eta="${m}">${m} min</button>`).join('')}</div>
+      <button class="btn rq-back" data-rq="back">← ${t('roomOrderBack')}</button></div>` : `<div class="rq-act">
       <button class="btn" data-rq="hide">${t('roomOrderLater')}</button>
       ${list.length > 1 ? `<button class="btn" data-rq="next">${t('roomOrderNext')} →</button>` : ''}
       <button class="btn rq-no" data-rq="no">✗ ${t('roomOrderDecline')}</button>
-      ${needPin ? `<button class="btn primary rq-yes" data-rq="pin">🔑 ${t('roomOrderPin')}</button>` : `<button class="btn primary rq-yes" data-rq="yes">✓ ${t('roomOrderConfirm')}</button>`}</div>`;
+      ${needPin ? `<button class="btn primary rq-yes" data-rq="pin">🔑 ${t('roomOrderPin')}</button>` : `<button class="btn primary rq-yes" data-rq="yes">✓ ${t('roomOrderConfirm')}</button>`}</div>`}`;
   if (fresh) el.hidden = false;   // a new request always comes back on screen
   const hide = () => { list.forEach(x => silenced.add(x.id)); el.hidden = true; stopRing(); badge(); };
   const pin = el.querySelector('[data-rq="pin"]'); if (pin) pin.onclick = () => { hiddenForPin = true; hide(); };
-  el.querySelector('[data-rq="hide"]').onclick = hide;
+  const hd = el.querySelector('[data-rq="hide"]'); if (hd) hd.onclick = hide;
   const nx = el.querySelector('[data-rq="next"]'); if (nx) nx.onclick = () => { silenced.add(r.id); shownId = list[(list.indexOf(r) + 1) % list.length].id; draw(); };
-  const yes = el.querySelector('[data-rq="yes"]'); if (yes) yes.onclick = async e => {
-    if (busy) return; busy = true; e.currentTarget.disabled = true; silenced.add(r.id);
+  // Confirm → the waiter chooses in how many minutes it arrives → the guest's tracker starts
+  const yes = el.querySelector('[data-rq="yes"]'); if (yes) yes.onclick = () => { silenced.add(r.id); stopRing(); etaFor = r.id; draw(); };
+  const back = el.querySelector('[data-rq="back"]'); if (back) back.onclick = () => { etaFor = null; draw(); };
+  el.querySelectorAll('[data-eta]').forEach(b => { b.onclick = async () => {
+    if (busy) return; busy = true; el.querySelectorAll('[data-eta]').forEach(x => { x.disabled = true; }); b.classList.add('primary');
     try {
-      const res = await confirmRoom(r.id);
-      toast(res?.ok ? t('roomOrderConfirmed', { room: r.room_no }) : t('roomOrderTaken', { by: res?.by || '—' }), null, null, 5000);
-    } catch (er) { toast(er.message || t('roomOrderNoNet')); e.currentTarget.disabled = false; }
+      const res = await confirmRoom(r.id, +b.dataset.eta);
+      etaFor = null;
+      toast(res?.ok ? t('roomOrderConfirmed', { room: r.room_no }) + ` · ⏱ ${b.dataset.eta} min` : t('roomOrderTaken', { by: res?.by || '—' }), null, null, 5000);
+    } catch (er) { toast(er.message || t('roomOrderNoNet')); el.querySelectorAll('[data-eta]').forEach(x => { x.disabled = false; }); }
     busy = false;
-  };
-  el.querySelector('[data-rq="no"]').onclick = async () => {
+  }; });
+  const no = el.querySelector('[data-rq="no"]'); if (no) no.onclick = async () => {
     if (busy) return;
     const reason = prompt(t('roomOrderWhy'), t('roomOrderWhyEg'));
     if (reason == null) return;

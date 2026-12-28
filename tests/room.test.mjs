@@ -135,7 +135,9 @@ ok(await until(() => tab.p.isVisible('#rqBadge')), 'hidden → a red bell button
 await tab.p.click('#rqBadge', { force: true });   // (it pulses: the robot waits for still buttons)
 ok(await until(() => tab.p.isVisible('.rqcard')), 'tap the bell → the card comes back');
 await tab.p.click('[data-rq="yes"]');
-ok(await until(async () => !(await tab.p.isVisible('.rqcard'))), 'confirmed → card closes');
+ok(await until(() => tab.p.isVisible('[data-eta="20"]')), 'Confirm → the waiter chooses the arrival time');
+await tab.p.click('[data-eta="20"]');
+ok(await until(async () => !(await tab.p.isVisible('.rqcard'))), 'time chosen → confirmed, card closes');
 
 console.log('4. Order saved for reception');
 ok(await until(() => sql(`select table_no||'|'||room_no||'|'||client||'|'||room_service||'|'||total||'|'||source||'|'||waiter_name from orders where source='room'`) === '0|204|Rossi|true|44.50|room|Mehdi'),
@@ -143,7 +145,19 @@ ok(await until(() => sql(`select table_no||'|'||room_no||'|'||client||'|'||room_
 ok(sql(`select string_agg(qty||'x '||item_id||coalesce(nullif(' ('||note||')',' ()'),''), ', ' order by pos) from order_lines where order_id=(select id from orders where source='room')`) === '2x carbonara (no pepper), 1x tiramisu', 'dishes and note saved');
 ok(sql(`select day = rome_today() from orders where source='room'`) === 't', 'saved on today\'s date');
 ok(sql(`select status from room_requests`) === 'confirmed', 'request marked confirmed');
-ok(await until(() => guest.p.isVisible('.ro-state.confirmed'), 15000), 'guest phone shows "Confirmed ✓"');
+ok(sql(`select eta_min from room_requests`) === '20', 'arrival time saved: 20 min');
+ok(await until(() => guest.p.isVisible('.ro-trk'), 15000), 'guest phone shows the live tracker');
+{ const tk = await guest.p.textContent('.ro-trk');
+  const exp = sql(`select to_char((decided_at + interval '20 min') at time zone 'Europe/Rome', 'HH24:MI') from room_requests`);
+  ok(tk.includes('Estimated arrival') && tk.includes(exp), `tracker: estimated arrival around ${exp}`);
+  ok(/in about (19|20) min/.test(tk), 'tracker: "in about 20 min"');
+  ok((await guest.p.getAttribute('.ro-steps li.on', 'class')) === 'on' && (await guest.p.textContent('.ro-steps li.on')).includes('In the kitchen'), 'step now: In the kitchen');
+  ok(await guest.p.evaluate(() => getComputedStyle(document.querySelector('.ro-cloche .cl')).animationName !== 'none'), 'the animation is looping');
+  ok((await guest.p.textContent('.ro-cta')).includes('Estimated arrival'), 'the menu button shows the arrival time too'); }
+// the guest switches to French: the tracker speaks French
+await guest.p.evaluate(() => { document.documentElement.lang = 'fr'; });
+ok(await until(async () => (await guest.p.textContent('.ro-trk')).includes('Arrivée prévue')), 'tracker in French');
+await guest.p.evaluate(() => { document.documentElement.lang = 'en'; });
 
 const rec = await device({ viewport: { width: 1280, height: 900 } });
 await rec.p.goto(APP);
@@ -170,9 +184,24 @@ console.log('6. Closed hours');
 sql(NEVER);
 const g2 = await device({ ...devices['iPhone 13'], locale: 'it-IT' });
 await g2.p.goto(APP + '/rooftop/');
-ok(await until(() => g2.p.isVisible('.ro-cta.closed')), 'outside 17:00–01:00 the button shows the hours');
-await g2.p.click('.ro-cta');
-ok(await until(async () => (await g2.p.textContent('.ro-sheet')).includes('cucina ora è chiusa')), 'tapping it explains the kitchen is closed (Italian)');
+ok(await until(() => g2.p.isVisible('.ro-cta.closed')), 'before opening the button is locked');
+ok((await g2.p.textContent('.ro-cta')).includes('La cucina apre alle 03:00 😊'), 'small text: "La cucina apre alle …" 😊');
+await g2.p.click('.ro-cta', { force: true });
+await g2.p.waitForTimeout(500);
+ok(!(await g2.p.isVisible('.ro-sheet.in')), 'locked: tapping does not open the order');
+sql(ALWAYS); await g2.p.evaluate(() => {}); 
+await g2.p.reload();
+ok(await until(() => g2.p.isVisible('.ro-cta:not(.closed)')), 'at opening time it unlocks by itself');
+
+console.log('7. Languages');
+for (const [l, word, sec] of [['fr', 'Commander en chambre', 'Premiers plats'], ['es', 'Pedir a la habitación', 'Primeros platos'], ['de', 'Aufs Zimmer bestellen', 'Erste Gänge'], ['ru', 'Заказ в номер', 'Первые блюда']]) {
+  await g2.p.click('#lang'); await g2.p.click(`#langs [data-l="${l}"]`);
+  ok(await until(async () => (await g2.p.textContent('.ro-cta')).includes(word)), `${l}: button "${word}"`);
+  ok(await until(async () => (await g2.p.textContent('#menu')).includes(sec)), `${l}: menu section "${sec}"`);
+}
+ok((await g2.p.textContent('#foot')).includes('Глютен'), 'ru: allergens in Russian');
+await g2.p.click('.ro-cta', { force: true }); await g2.p.waitForSelector('.ro-it');
+ok((await g2.p.textContent('.ro-sheet')).includes('Спагетти карбонара') && (await g2.p.textContent('.ro-sheet')).includes('Spaghetti alla carbonara'), 'ru: Italian dish name + Russian line under it');
 sql(`update settings set value='{"from":"17:00","to":"01:00"}' where key='room_hours'`);
 LIVE(false);
 

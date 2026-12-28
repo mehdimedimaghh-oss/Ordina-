@@ -57,7 +57,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .brand{display:flex;align-items:center;gap:9px;font-family:Marcellus,serif;font-size:15px;letter-spacing:.14em;opacity:0;transition:opacity .5s}
 .bar.solid .brand{opacity:1}
 .brand img{width:28px;height:28px;border-radius:50%}
-.lang{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;letter-spacing:.12em;font-weight:600;background:rgba(0,0,0,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.langw{position:relative}
+.lang{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:7px 11px 7px 13px;font-size:12px;letter-spacing:.12em;font-weight:600;background:rgba(0,0,0,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lang svg{width:12px;height:12px;transition:transform .3s}
+.lang[aria-expanded="true"] svg{transform:rotate(180deg)}
+.langs{position:absolute;right:0;top:calc(100% + 8px);min-width:176px;padding:6px;border-radius:16px;border:1px solid var(--line);background:rgba(8,12,32,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 18px 40px rgba(0,0,0,.45);animation:langIn .22s ease-out}
+.langs[hidden]{display:none}
+.langs button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:11px;font-size:15px;text-align:left;color:var(--ink-2)}
+.langs button b{font-size:11px;letter-spacing:.12em;width:22px;color:var(--ink-3,rgba(255,255,255,.5))}
+.langs button[aria-checked="true"]{background:rgba(231,199,126,.14);color:#fff}
+.langs button[aria-checked="true"] b{color:#E7C77E}
+@keyframes langIn{from{opacity:0;transform:translateY(-6px)}}
 
 /* ============ moment switch (day / sunset / night) ============ */
 .moments{display:inline-flex;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
@@ -250,7 +260,8 @@ body.fading main{opacity:0}
 
 <header class="bar" id="bar">
   <div class="brand"><img src="logo.png" alt=""><span>CONCORDIA</span></div>
-  <button class="lang" id="lang" aria-label="Language">EN</button>
+  <div class="langw"><button class="lang" id="lang" aria-haspopup="true" aria-expanded="false" aria-label="Language"><span id="langCur">IT</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+    <div class="langs" id="langs" role="menu" hidden></div></div>
 </header>
 
 <main>
@@ -277,6 +288,7 @@ body.fading main{opacity:0}
   <footer class="foot" id="foot"></footer>
 </main>
 
+<script src="i18n.js"></script>
 <script>
 /* =====================================================================
    MENU — change names and prices here. Copied from the printed menu.
@@ -285,7 +297,7 @@ body.fading main{opacity:0}
 const SETTINGS = {
   coverFee: 2,          // table service per person (€)
   roomService: 10,      // room service supplement (€)
-  hours: { it: 'Dalle 17:00 all’01:00', en: '5:00 pm – 1:00 am' },   // e.g. { it: 'Tutti i giorni 17:00 – 24:00', en: 'Every day 5 pm – midnight' }
+  hours: { it: 'Dalle 17:00 all’01:00', en: '5:00 pm – 1:00 am', fr: 'De 17 h à 1 h', es: 'De 17:00 a 01:00', de: '17:00 – 01:00 Uhr', ru: 'С 17:00 до 01:00' },   // e.g. { it: 'Tutti i giorni 17:00 – 24:00', en: 'Every day 5 pm – midnight' }
 };
 // list items: [Italian name, English line under it, glass/price, bottle price (wines only), allergens (numbers, see ALLERGENS)]
 const MENU = [
@@ -405,13 +417,29 @@ const TXT = {
         welcomeSign: 'The Hotel Concordia team', copy: 'Copy', copied: 'Copied ✓', toMenu: 'Discover the rooftop menu' },
 };
 
+/* the other languages come from i18n.js (fr, es, de, ru); anything missing falls back to English */
+const LANGS = window.TZ_LANGS || [{ k: 'it', n: 'Italiano', loc: 'it-IT' }, { k: 'en', n: 'English', loc: 'en-GB' }];
+const XL = window.TZ_I18N || {};
+for (const l of Object.keys(XL)) TXT[l] = { ...TXT.en, ...XL[l].txt };
+const X = () => XL[lang] || null;
+const secTitle = s => s[lang] ?? X()?.sec[s.id] ?? s.en;
+const noteOf = s => s.note[lang] ?? X()?.note[s.id] ?? s.note.en;
+const featOf = (s, k) => s[k][lang] ?? X()?.feat[k] ?? s[k].en;
+const subOf = (name, en) => (lang === 'it' || lang === 'en' || !X() ? en : X().items[name] ?? en);
+const alName = n => (lang === 'it' ? ALLERGENS[n][0] : X()?.al[n - 1] ?? ALLERGENS[n][1]);
+const stayOf = x => x[lang] ?? X()?.stay[x.k] ?? x.en;
+const hoursOf = () => SETTINGS.hours[lang] ?? SETTINGS.hours.en;
+const locale = () => (LANGS.find(x => x.k === lang) || LANGS[1]).loc;
+
 /* ============================ helpers ============================ */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const price = n => Number(n).toFixed(2).replace('.', ',');
 const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let lang = store.get('tz-lang') || ((navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en');
+const known = l => LANGS.some(x => x.k === l);
+let lang = store.get('tz-lang');
+if (!known(lang)) { const n = (navigator.language || 'it').slice(0, 2).toLowerCase(); lang = known(n) ? n : 'en'; }
 let mode = 'sunset', userPicked = false, scrollV = 0;
 // lighter effects on phones that cannot keep up (old or low-power): decided at start, and again if scrolling stutters
 const conn = navigator.connection || {};
@@ -451,13 +479,15 @@ function autoMode(now = Date.now()) {
   if (now > set - 70 * min) return 'sunset';
   return 'day';
 }
-const romeTime = ms => new Date(ms).toLocaleTimeString(lang === 'it' ? 'it-IT' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
+const romeTime = ms => new Date(ms).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
 
 /* ============================ build page ============================ */
 function render() {
   const t = TXT[lang];
   document.documentElement.lang = lang;
-  $('#lang').textContent = lang === 'it' ? 'EN' : 'IT';
+  $('#langCur').textContent = lang.toUpperCase();
+  $('#lang').setAttribute('aria-label', `${t.langLabel || 'Lingua / Language'}: ${(LANGS.find(x => x.k === lang) || {}).n || ''}`);
+  $('#langs').innerHTML = LANGS.map(x => `<button role="menuitemradio" aria-checked="${x.k === lang}" data-l="${x.k}" lang="${x.k}"><b>${x.k.toUpperCase()}</b>${esc(x.n)}</button>`).join('');
   $$('[data-t]').forEach(el => { if (t[el.dataset.t]) el.textContent = t[el.dataset.t]; });
   const room = new URLSearchParams(location.search).get('room');
   if (room && /^[\w\- ]{1,8}$/.test(room)) { $('#hello').hidden = false; $('#hello').textContent = `${t.hello} ${room}`; }
@@ -471,9 +501,9 @@ function render() {
         <div class="words"><h2>${t.interH}</h2><p>${t.interP}</p></div></div></section>`;
       continue;
     }
-    chips += `<a href="#${s.id}">${esc(s[lang])}</a>`;
-    const other = lang === 'it' ? s.en : s.it;
-    const head = (note) => `<div class="sec-head rv"><h2>${esc(s[lang])}</h2><p>${note || esc(other)}</p><span class="rule"></span></div>`;
+    chips += `<a href="#${s.id}">${esc(secTitle(s))}</a>`;
+    const other = lang === 'it' ? s.en : s.it;   // the Italian title under every other language
+    const head = (note) => `<div class="sec-head rv"><h2>${esc(secTitle(s))}</h2><p>${note || esc(other)}</p><span class="rule"></span></div>`;
     if (s.type === 'cocktails') {
       const c = s.custom ? s.custom[lang] : null;
       html += `<section class="sec" id="${s.id}">${head(`${t.all} <b class="gold">€ ${price(s.price)}</b>`)}
@@ -483,30 +513,31 @@ function render() {
       continue;
     }
     if (s.type === 'feature') {
-      html += `<section class="sec" id="${s.id}">${head(esc(s.sub[lang]))}<div class="card feature rv">
-        <div class="big">€ ${price(s.price)}<small>${esc(s.per[lang])}</small></div><div class="q">${esc(s.q[lang])}</div><p>${esc(s.d[lang])}</p></div></section>`;
+      html += `<section class="sec" id="${s.id}">${head(esc(featOf(s, 'sub')))}<div class="card feature rv">
+        <div class="big">€ ${price(s.price)}<small>${esc(featOf(s, 'per'))}</small></div><div class="q">${esc(featOf(s, 'q'))}</div><p>${esc(featOf(s, 'd'))}</p></div></section>`;
       continue;
     }
     if (s.type === 'pinsa') {
       html += `<section class="sec" id="${s.id}">${head(`${esc(other)} · <b class="gold">€ ${price(s.price)}</b>`)}<div class="card names rv">
-        ${s.items.map(([n, en]) => `<div class="item"><h3>${esc(n)}</h3>${lang === 'en' && en ? `<div class="sub">${esc(en)}</div>` : ''}</div>`).join('')}</div></section>`;
+        ${s.items.map(([n, en]) => `<div class="item"><h3>${esc(n)}</h3>${lang !== 'it' && subOf(n, en) ? `<div class="sub">${esc(subOf(n, en))}</div>` : ''}</div>`).join('')}</div></section>`;
       continue;
     }
-    const rows = s.items.map(([name, en, p, bottle, al]) => {
-      const sub = (en ? `<div class="sub">${esc(en)}</div>` : '') + (al && al.length ? `<div class="al"><span>${t.allergens1}</span>${al.map(n => `<b>${esc(ALLERGENS[n][lang === 'it' ? 0 : 1])}</b>`).join('')}</div>` : '');
+    const rows = s.items.map(([name, en0, p, bottle, al]) => {
+      const en = subOf(name, en0);
+      const sub = (en ? `<div class="sub">${esc(en)}</div>` : '') + (al && al.length ? `<div class="al"><span>${t.allergens1}</span>${al.map(n => `<b>${esc(alName(n))}</b>`).join('')}</div>` : '');
       if (bottle && p == null) return `<div class="item"><h3>${esc(name)}</h3><div class="price"><small>${t.bottle}</small> € ${price(bottle)}</div>${sub}</div>`;
       if (bottle) return `<div class="item"><h3>${esc(name)}</h3>${sub}
         <div class="pair"><span>${t.glass}<b>€ ${price(p)}</b></span><span>${t.bottle}<b>€ ${price(bottle)}</b></span></div></div>`;
       return `<div class="item"><h3>${esc(name)}</h3><div class="price">€ ${price(p)}</div>${sub}</div>`;
     }).join('');
-    html += `<section class="sec" id="${s.id}">${head(s.note ? `${esc(other)} · ${esc(s.note[lang])}` : '')}<div class="card rv">${rows}</div></section>`;
+    html += `<section class="sec" id="${s.id}">${head(s.note ? `${esc(other)} · ${esc(noteOf(s))}` : '')}<div class="card rv">${rows}</div></section>`;
   }
   $('#chips').innerHTML = `<a href="#stay">${t.stay}</a>` + chips;
   $('#menu').innerHTML = html;
   // the guest's stay
   $('#stay').innerHTML = `<div class="stay-in">
     <div class="welcome rv"><div class="eyebrow">${t.welcomeK}</div><h2>${t.welcomeH}</h2>${t.welcomeP.map(x => `<p>${x}</p>`).join('')}<div class="sig">${t.welcomeSign}</div></div>
-    <div class="infos">${STAY.map(x => { const [h, d] = x[lang]; return `<div class="info rv" data-k="${x.k}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[x.ic]}</svg></span>
+    <div class="infos">${STAY.map(x => { const [h, d] = stayOf(x); return `<div class="info rv" data-k="${x.k}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[x.ic]}</svg></span>
       <div class="tx"><b>${h}</b><span>${d}</span>${x.pw ? `<span class="pw"><code>${esc(x.pw)}</code><button type="button" class="copy" data-pw="${esc(x.pw)}">${t.copy}</button></span>` : ''}</div></div>`; }).join('')}</div>
     <a class="tomenu rv" href="#cocktail">${t.toMenu} <i>→</i></a></div>`;
   $$('#stay .copy').forEach(b => { b.onclick = async () => {
@@ -514,12 +545,12 @@ function render() {
     try { await navigator.clipboard.writeText(v); } catch { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
     b.textContent = TXT[lang].copied; b.classList.add('done'); setTimeout(() => { b.textContent = TXT[lang].copy; b.classList.remove('done'); }, 1800);
   }; });
-  const hours = SETTINGS.hours[lang];
+  const hours = hoursOf();
   $('#foot').innerHTML = `<img src="logo.png" alt="Hotel Concordia"><div class="notes">
     ${hours ? `<div><b>${t.hours}</b> · ${esc(hours)}</div>` : ''}
     <div>${t.cover} <b>€ ${price(SETTINGS.coverFee)}</b> ${t.perPerson}<br>${t.roomSvc} <b>€ ${price(SETTINGS.roomService)}</b></div>
     <div>${t.room}</div><div>${t.allergens}</div></div>
-    <div class="alleg rv"><h3>${t.alTitle}</h3><ol>${Object.entries(ALLERGENS).map(([n, v]) => `<li value="${n}">${esc(v[lang === 'it' ? 0 : 1])}</li>`).join('')}</ol><p>${t.alNote}</p></div>
+    <div class="alleg rv"><h3>${t.alTitle}</h3><ol>${Object.entries(ALLERGENS).map(([n, v]) => `<li value="${n}">${esc(alName(n))}</li>`).join('')}</ol><p>${t.alNote}</p></div>
     <div class="sign">HOTEL CONCORDIA · ROMA</div><div class="tagf">${t.tag}</div>`;
   observe();
   requestAnimationFrame(measure);
@@ -542,7 +573,7 @@ function swap(root, m) {
 }
 function tickClock() {
   const t = TXT[lang], now = Date.now(), { set } = sunTimes(new Date(now));
-  $('#clock').innerHTML = `${t.now} <b>${romeTime(now)}</b> · ${t.sunsetAt} <b>${romeTime(set)}</b><br>${t.open} <b>${esc(SETTINGS.hours[lang])}</b>`;
+  $('#clock').innerHTML = `${t.now} <b>${romeTime(now)}</b> · ${t.sunsetAt} <b>${romeTime(set)}</b><br>${t.open} <b>${esc(hoursOf())}</b>`;
   if (!userPicked) { const a = autoMode(now); if (a !== mode) setMode(a); }
 }
 
@@ -659,12 +690,21 @@ const fx = (() => {
 /* ============================ start ============================ */
 $('#title').innerHTML = 'Hotel Concordia'.split(' ').map((w, i) => `<span style="transition-delay:${.25 + i * .18}s">${w}</span>`).join(' ');
 $('#moments').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { userPicked = true; setMode(b.dataset.m); } });
-$('#lang').addEventListener('click', () => {
+const langMenu = open => { $('#langs').hidden = !open; $('#lang').setAttribute('aria-expanded', open); };
+$('#lang').addEventListener('click', e => { e.stopPropagation(); langMenu($('#langs').hidden); });
+document.addEventListener('click', e => { if (!e.target.closest('.langw')) langMenu(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape') langMenu(false); });
+$('#langs').addEventListener('click', e => {
+  const b = e.target.closest('[data-l]'); if (!b) return;
+  langMenu(false);
+  if (b.dataset.l !== lang) setLang(b.dataset.l);
+});
+function setLang(next) {
   // soft fade, and stay on the same section
   const cur = $$('.sec').filter(x => x.getBoundingClientRect().top < innerHeight * .4).pop();
   const off = cur ? cur.getBoundingClientRect().top : 0, id = cur ? cur.id : '';
   const swapLang = () => {
-    lang = lang === 'it' ? 'en' : 'it'; store.set('tz-lang', lang); render();
+    lang = next; store.set('tz-lang', lang); render();
     $$('.rv').forEach(el => el.classList.add('in'));
     const el = id && document.getElementById(id);
     if (el) scrollTo({ top: scrollY + el.getBoundingClientRect().top - off, behavior: 'instant' });
@@ -672,7 +712,7 @@ $('#lang').addEventListener('click', () => {
   };
   if (reduce) { swapLang(); return; }
   document.body.classList.add('fading'); setTimeout(swapLang, 320);
-});
+}
 mode = autoMode();
 render(); onScroll();
 setInterval(tickClock, 30000);

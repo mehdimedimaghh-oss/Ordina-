@@ -433,7 +433,14 @@ export const moveChairs = (from, to, n) => must(sb.rpc('chairs_move', { p_from: 
   .then(r => { S.roof = { ...S.roof, chairs: r }; persist(); emit(); return r; });
 export const ownerSetChairs = counts => must(sb.rpc('owner_set_chairs', { p_counts: counts })).then(r => { S.roof = { ...S.roof, chairs: r }; persist(); emit(); return r; });
 export const ownerSetRoofTable = (id, app, active) => must(sb.rpc('owner_set_rooftop_table', { p_id: id, p_app: app, p_active: active })).then(() => loaders.roof());
-export const confirmRoom = id => must(sb.rpc('room_request_confirm', { p_id: id, p_token: S.waiter?.token || null })).then(r => { loaders.rooms(); loaders.today(); loaders.stock(); return r; });
+// eta = minutes until it reaches the room (the guest sees it). If the database is not updated yet, confirm without it.
+export const confirmRoom = async (id, eta) => {
+  const base = { p_id: id, p_token: S.waiter?.token || null };
+  let res = await sb.rpc('room_request_confirm', eta ? { ...base, p_eta: eta } : base);
+  if (res.error && eta && /p_eta|function|schema cache/i.test(res.error.message || '')) res = await sb.rpc('room_request_confirm', base);
+  const r = await must(Promise.resolve(res));
+  loaders.rooms(); loaders.today(); loaders.stock(); return r;
+};
 export const declineRoom = (id, reason) => must(sb.rpc('room_request_decline', { p_id: id, p_reason: reason || '', p_token: S.waiter?.token || null })).then(r => { loaders.rooms(); return r; });
 export const markCharged = (id, on, by) => must(sb.rpc('mark_charged', { p_id: id, p_charged: on, p_by: by || 'Reception' })).then(r => { loaders.today(); return r; });
 export const setCoverFee = fee => must(sb.rpc('owner_set_cover_fee', { p_fee: fee })).then(r => { loaders.settings(); return r; });

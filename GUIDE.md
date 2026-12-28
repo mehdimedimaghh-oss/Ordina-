@@ -67,6 +67,7 @@
 ### 🛎 Room orders from the QR menu (17:00 – 01:00)
 - A guest orders from the QR menu in the room → **every tablet and phone rings loudly** (bell sound, vibration) and shows a card in the corner: **room number, building (Hotel Concordia / Dependance), name if the guest wrote it, dishes, notes, total** (with € 10 room service). The rest of the screen stays usable.
 - Before sending, the guest must tick **"I really want to order"** and is warned: if it was a joke or a mistake, call reception immediately, otherwise it is charged.
+- Tap **Confirm**, then choose **in how many minutes** it arrives (10–60 min). The guest's phone shows a live tracker with the time.
 - On the PIN screen: tap **🔑 Enter your PIN to confirm**, log in, the card comes back.
 - **✓ Confirm · I take it** → the order is saved (table "🛎 Room 204"), reception sees it with day, date and total to charge at check-out, the guest's phone shows **Confirmed ✓**. Prepare it and bring it to the room.
 - **✗ Decline** → write why (e.g. "this dish is finished"): the guest reads it on the phone. Nothing is charged.
