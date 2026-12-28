@@ -64,7 +64,17 @@
 - Every shot is its own line with its name, e.g. *Shot «Tequila»*. To change it: **✎ Change** on the line. To remove one: **−** on that line.
 - Reception, history and Excel show which shot it was.
 
+### 🛎 Room orders from the QR menu (17:00 – 01:00)
+- A guest orders from the QR menu in the room → **every tablet and phone rings loudly** (bell sound, vibration) and shows a big card: **room, building, name, phone, dishes, notes, total** (with € 10 room service).
+- On the PIN screen: tap **🔑 Enter your PIN to confirm**, log in, the card comes back.
+- **✓ Confirm · I take it** → the order is saved (table "🛎 Room 204"), reception sees it with day, date and total to charge at check-out, the guest's phone shows **Confirmed ✓**. Prepare it and bring it to the room.
+- **✗ Decline** → write why (e.g. "this dish is finished"): the guest reads it on the phone. Nothing is charged.
+- **Hide** → the alarm stops, a red **🛎** button stays on the screen until someone answers. A new order rings again.
+- If another waiter already answered, you see "Already answered by …". The guest can never change prices: they come from the menu.
+
 ## For the reception
+
+**🛎 Room orders:** orders that guests send from the QR menu arrive here only after a waiter confirms them. They look like every other order, with the title **🛎 Room HCO 204**, the guest's name and the total (dishes + € 10 room service). Charge them to the room as usual; the guest pays at check-out.
 
 **Chi lavora oggi:** at the top of the reception screen you see who is on Morning (M), Middle (C), Afternoon/evening (P) and on rest (R) today, who is on shift right now and who comes next. **📅 Turni del personale** opens the whole team, this month and next month. Read only: only the owner changes the schedule (Owner → Turni); the reception screen updates by itself.
 

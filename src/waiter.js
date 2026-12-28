@@ -1,5 +1,5 @@
 // Waiter screens: menu, order, table map (tablet), today's history, stock, PIN switch.
-import { SECTIONS, TABLES, LATE_MIN, eur, eurShort, esc, $, $$, today, hhmm, ms, roomLabel, uid, dayLabel, coverAmt } from './data.js';
+import { SECTIONS, TABLES, LATE_MIN, eur, eurShort, esc, $, $$, today, hhmm, ms, roomLabel, uid, dayLabel, coverAmt, tableTitle } from './data.js';
 import {
   S, LS, tableRow, tableData, stockLeft, views, tableOp, submitOrder, stockSet, stockNewDay, count,
   reopenOrder, deleteOrder, waiterLogin, waiterLogout, logout, openedMs, flush, reload, roofOfApp, chairsAt, moveChairs,
@@ -535,19 +535,19 @@ function dayText(list) {
   const [Y, M, D] = today().split('-');
   let out = `COMANDE ${D}/${M}/${Y}` + (histWaiter !== 'all' ? ` · ${histWaiter}` : '') + '\n';
   [...list].reverse().forEach(o => {
-    out += `\n${hhmm(o.closedAt)} Tavolo ${o.table}` + (o.client ? ` · ${o.client}` : '') + (roomLabel(o) ? ` · Camera ${roomLabel(o)}` : '') + ` · ${o.waiter} — ${eur(o.total)}\n`;
+    out += `\n${hhmm(o.closedAt)} ${tableTitle(o)}` + (o.client ? ` · ${o.client}` : '') + (roomLabel(o) ? ` · Camera ${roomLabel(o)}` : '') + ` · ${o.waiter} — ${eur(o.total)}\n`;
     o.items.forEach(l => { out += `  ${l.qty}x ${l.it}${l.note ? ` — ${l.note}` : ''}\n`; });
     if (o.roomService) out += '  Servizio in camera\n'; if (coverAmt(o)) out += `  Servizio al tavolo ${o.covers} × ${eur(o.coverFee)}\n`; if (o.note) out += `  Note: ${o.note}\n`;
   });
   return out + `\nTOTALE GIORNO ${eur(list.reduce((a, o) => a + o.total, 0))} (${list.length} tavoli)`;
 }
 export function orderCard(o, opts = {}) {
-  return `<div class="ho${o.status === 'reopened' ? ' reopened' : ''}"><div class="ho-top"><div class="ho-t">Tavolo ${esc(o.table)}<small>${opts.withDay ? esc(dayLabel(o.day)) + ' · ' : ''}${hhmm(o.closedAt)} · ${esc(o.waiter || '—')}${o.covers ? ' · 👥 ' + coversLabel(o.covers) : ''}${o.pending ? `<span class="waitbadge">${t('waitingUpload')}</span>` : ''}${o.status === 'reopened' ? `<span class="waitbadge">${t('reopenedNotCounted')}</span>` : ''}${o.source === 'import' ? ' · ' + t('oldApp') : ''}${o.chargedAt ? `<span class="rc-ok sm">${t('chargedBadge', { time: hhmm(o.chargedAt) })}</span>` : ''}</small></div><div class="ho-tot num">${eur(o.total)}</div>
+  return `<div class="ho${o.status === 'reopened' ? ' reopened' : ''}"><div class="ho-top"><div class="ho-t">${esc(tableTitle(o))}<small>${opts.withDay ? esc(dayLabel(o.day)) + ' · ' : ''}${hhmm(o.closedAt)} · ${esc(o.waiter || '—')}${o.covers ? ' · 👥 ' + coversLabel(o.covers) : ''}${o.pending ? `<span class="waitbadge">${t('waitingUpload')}</span>` : ''}${o.status === 'reopened' ? `<span class="waitbadge">${t('reopenedNotCounted')}</span>` : ''}${o.source === 'import' ? ' · ' + t('oldApp') : ''}${o.chargedAt ? `<span class="rc-ok sm">${t('chargedBadge', { time: hhmm(o.chargedAt) })}</span>` : ''}</small></div><div class="ho-tot num">${eur(o.total)}</div>
     ${(o.client || roomLabel(o)) ? `<div class="ho-who">${esc(o.client || '—')}${roomLabel(o) ? `<span class="rm">${t('room')} ${esc(roomLabel(o))}</span>` : ''}</div>` : ''}</div>
     <ul class="ho-items">${o.items.map(l => `<li><b>${l.qty}×</b> ${esc(l.it)}${l.note ? ` <i>(${esc(l.note)})</i>` : ''} <span class="num">· ${eur(l.qty * l.p)}</span></li>`).join('')}
     ${o.roomService ? `<li><b>+</b> ${t('roomService')} · ${eur(o.roomFee || 10)}</li>` : ''}${coverAmt(o) ? `<li><b>+</b> ${t('tableService')} ${o.covers} × ${eur(o.coverFee)} · ${eur(coverAmt(o))}</li>` : ''}</ul>
     ${o.note ? `<div class="ho-note">Note: ${esc(o.note)}</div>` : ''}
-    <div class="ho-act"><button data-recv="${o.key}">${t('receptionView')}</button>${!o.pending && o.status === 'closed' && opts.reopen !== false ? `<button data-reopen="${o.key}">${t('reopen')}</button>` : ''}${S.role === 'owner' && !o.pending ? `<button class="del" data-del="${o.key}">${t('delete')}</button>` : ''}</div></div>`;
+    <div class="ho-act"><button data-recv="${o.key}">${t('receptionView')}</button>${!o.pending && o.status === 'closed' && opts.reopen !== false && +o.table !== 0 ? `<button data-reopen="${o.key}">${t('reopen')}</button>` : ''}${S.role === 'owner' && !o.pending ? `<button class="del" data-del="${o.key}">${t('delete')}</button>` : ''}</div></div>`;
 }
 export function bindOrderCards(body, list, after) {
   const byKey = Object.fromEntries(list.map(o => [o.key, o]));

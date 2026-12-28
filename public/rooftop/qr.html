@@ -38,6 +38,8 @@
   <input id="url" value="">
   <label for="rooms">Camere (separate da virgola o a capo). Lascia vuoto per un QR unico.</label>
   <textarea id="rooms" placeholder="101, 102, 103, 201, 202 …"></textarea>
+  <label for="bld">Edificio (per "Ordina in camera")</label>
+  <select id="bld" style="width:100%;font:inherit;padding:10px 12px;border:1px solid #ccd;border-radius:10px"><option value="HCO">Hotel Concordia</option><option value="DEP">Private Dependance</option></select>
   <button id="make">Crea</button> <button id="print">Stampa</button>
 </div>
 <div class="sheet" id="sheet"></div>
@@ -53,11 +55,11 @@ function make() {
   const rooms = $('#rooms').value.split(/[\s,;]+/).map(r => r.trim()).filter(r => /^[\w-]{1,8}$/.test(r));
   const list = rooms.length ? rooms : [''];
   $('#sheet').innerHTML = list.map(r => {
-    const link = r ? `${base}?room=${encodeURIComponent(r)}` : base;
+    const link = r ? `${base}?room=${encodeURIComponent(r)}&b=${$('#bld').value}` : base;
     return `<div class="card"><img class="logo" src="logo.png" alt=""><div class="k">ROOFTOP COCKTAIL BAR</div><h2>Hotel Concordia</h2>
       <div class="qr"><img src="${qrImg(link)}" alt="QR"></div>
       <div class="l">Inquadra e scopri il menu<span>Scan to see the menu</span></div>
-      ${r ? `<div class="room">CAMERA ${r}</div>` : ''}</div>`;
+      ${r ? `<div class="room">CAMERA ${r}${$('#bld').value === 'DEP' ? ' · DEPENDANCE' : ''}</div>` : ''}</div>`;
   }).join('');
 }
 $('#make').onclick = make; $('#print').onclick = () => print();

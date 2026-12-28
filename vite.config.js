@@ -1,5 +1,21 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { writeFileSync, existsSync } from 'node:fs';
+
+// The guests' QR menu (public/rooftop) is plain files: give it the database address and the PUBLIC key
+// (the same public key the app already uses) so "Order to your room" can work. Never the secret key.
+const atobSafe = s => { try { return Buffer.from(String(s || ''), 'base64').toString(); } catch { return ''; } };
+const roomConfig = (env = {}) => ({
+  name: 'room-config',
+  apply: 'build',
+  configResolved(c) { env = c.env; },
+  closeBundle() {
+    const url = (env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, ''), key = (env.VITE_SUPABASE_ANON_KEY || '').trim();
+    if (key.startsWith('sb_secret_') || /service_role/.test(atobSafe(key.split('.')[1]))) throw new Error('VITE_SUPABASE_ANON_KEY is a SECRET key: use the public (anon / publishable) key');
+    if (!url || !key || !existsSync('dist/rooftop')) return;
+    writeFileSync('dist/rooftop/config.js', `window.ROOM_CFG = ${JSON.stringify({ url, key })};\n`);
+  },
+});
 
 export default defineConfig({
   build: {
@@ -10,6 +26,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    roomConfig(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,

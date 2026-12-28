@@ -6,6 +6,7 @@ import { turnLine } from './staffnow.js';
 import { mountWork, render, modeChanged, pinPicker, isTablet } from './waiter.js';
 import { mountOwner, ownerRender } from './owner.js';
 import { toast } from './ui.js';
+import { startRoomAlerts } from './roomalert.js';
 import { t, getLang, chooseLang, onLang, langForWaiter } from './i18n.js';
 
 const app = $('#app');
@@ -94,6 +95,7 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-glang]');
 onLang(() => { mounted = ''; route(); });
 langForWaiter(S.waiter?.id);
 onChange(route);
+startRoomAlerts();
 addEventListener('hashchange', route);
 route();
 start().then(route);

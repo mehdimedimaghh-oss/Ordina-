@@ -40,4 +40,7 @@ export const dayLabel = (k, long) => {
 export const coverAmt = o => (o.covers || 0) * (o.coverFee || 0);
 export const ms = v => typeof v === 'number' ? v : (v ? Date.parse(v) : 0);
 export const roomLabel = o => [o.building || '', (o.roomNo ?? o.room_no ?? '').trim()].filter(Boolean).join(' ');
+// table 0 = an order the guest sent from the room (QR menu)
+export const isRoomOrder = o => +o.table === 0;
+export const tableTitle = o => (isRoomOrder(o) ? `🛎 ${document.documentElement.lang === 'it' ? 'Camera' : 'Room'} ${roomLabel(o) || '?'}` : `${document.documentElement.lang === 'it' ? 'Tavolo' : 'Table'} ${o.table}`);
 export const uid = () => 'o' + Date.now() + Math.random().toString(36).slice(2, 7);

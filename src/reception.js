@@ -2,7 +2,7 @@
 //  · Today (live): pop-up + sound + PC notification for every new order, "Charged ✓"
 //  · To charge: every order not charged yet (any day), grouped by room, "Charge all", print the room bill, stats table
 //  · History: any day (last 60 days), with "Charged ✓" too (a room often pays everything at check-out)
-import { esc, eur, $, $$, today, addDays, dayLabel, hhmm, roomLabel, ms, coverAmt, SECTION } from './data.js';
+import { esc, eur, $, $$, today, addDays, dayLabel, hhmm, roomLabel, ms, coverAmt, SECTION, tableTitle } from './data.js';
 import { S, LS, sb, reload, markCharged, markChargedMany, logout, fetchOrders, fetchReception } from './store.js';
 import { fromServer, coversLabel } from './waiter.js';
 import { toast, printPreconto, printBlock, sheet, sheetBody, openSheet } from './ui.js';
@@ -242,7 +242,7 @@ function drawPast() {
 function card(o, opt = {}) {
   const reopened = o.status === 'reopened';
   return `<div class="rcard${o.chargedAt ? ' done' : ''}${reopened ? ' reopened' : ''}">
-    <div class="rc-l"><div class="rc-t">${t('tableLabel', { n: o.table })}</div><div class="rc-h num">${opt.day && o.day !== today() ? esc(dayLabel(o.day)) + ' · ' : ''}${hhmm(o.closedAt)}</div>${o.covers ? `<div class="rc-cv">👥 ${coversLabel(o.covers)}</div>` : ''}</div>
+    <div class="rc-l"><div class="rc-t">${esc(tableTitle(o))}</div><div class="rc-h num">${opt.day && o.day !== today() ? esc(dayLabel(o.day)) + ' · ' : ''}${hhmm(o.closedAt)}</div>${o.covers ? `<div class="rc-cv">👥 ${coversLabel(o.covers)}</div>` : ''}</div>
     <div class="rc-m">
       <div class="rc-who">${esc(o.client || '—')}${roomLabel(o) ? `<span class="rc-room">${t('room')} ${esc(roomLabel(o))}</span>` : ''}</div>
       <div class="rc-items">${o.items.map(l => `<b>${l.qty}×</b> ${esc(l.it)}${l.note ? ` <i>(${esc(l.note)})</i>` : ''}`).join(' · ')}${o.roomService ? ` · <b>+</b> ${t('roomService')}` : ''}${coverAmt(o) ? ` · <b>+</b> ${t('tableService')} ${o.covers} × ${eur(o.coverFee)}` : ''}</div>
@@ -364,7 +364,7 @@ function nextPopup() {
   const o = popupQueue.shift(); if (!o) return;
   const el = document.createElement('div'); el.className = 'recv recv-pop'; el.setAttribute('role', 'alertdialog');
   el.innerHTML = `<div class="in">
-    <div class="top"><div><div class="lbl">🔔 ${t('newOrder')}${popupQueue.length ? ` · +${popupQueue.length}` : ''}</div><h2>${t('tableLabel', { n: o.table })}</h2></div><div class="rc-h num" style="font-size:22px">${hhmm(o.closedAt)}</div></div>
+    <div class="top"><div><div class="lbl">🔔 ${t('newOrder')}${popupQueue.length ? ` · +${popupQueue.length}` : ''}</div><h2>${esc(tableTitle(o))}</h2></div><div class="rc-h num" style="font-size:22px">${hhmm(o.closedAt)}</div></div>
     ${o.client ? `<div class="who">${esc(o.client)}</div>` : ''}${roomLabel(o) ? `<div class="room">${t('room')} ${esc(roomLabel(o))}</div>` : ''}${o.covers ? `<div class="covers">👥 ${coversLabel(o.covers)}</div>` : ''}
     <ul>${o.items.map(l => `<li><b>${l.qty}×</b><span>${esc(l.it)}${l.note ? `<i>${esc(l.note)}</i>` : ''}</span><span class="num">${eur(l.qty * l.p)}</span></li>`).join('')}
     ${o.roomService ? `<li><b>+</b><span>${t('roomService')}</span><span class="num">${eur(o.roomFee || 10)}</span></li>` : ''}${coverAmt(o) ? `<li><b>+</b><span>${t('tableService')} ${o.covers} × ${eur(o.coverFee)}</span><span class="num">${eur(coverAmt(o))}</span></li>` : ''}</ul>

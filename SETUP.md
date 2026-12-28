@@ -183,3 +183,16 @@ On each device, open the website link once:
 2. It only adds two READ rules: the reception login can see the schedule. Only the owner can change it (unchanged). Safe to run again.
 3. The reception screen shows **Chi lavora oggi** and the button **📅 Turni del personale** (whole team, this month and next).
    Before this step the box says "No schedule for this month yet" on the reception PC; nothing else changes.
+
+## Step 21 — Guests order to their room from the QR menu (one time)
+1. Supabase → **SQL Editor** → **New query** → paste all of `supabase/migrations/20261228000000_room_orders.sql` → **Run** → "Success".
+   It only ADDS a table (`room_requests`) and functions. Orders, menu, prices and stock are not changed. Safe to run again.
+2. Nothing else on Vercel: at the next upload the QR menu gets the database address and the **public** key by itself
+   (file `rooftop/config.js`, written at build time from `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`). Never the secret key: the build stops if it sees one.
+   - Only if the QR menu is published on **Cloudflare** (wrangler.jsonc) instead of Vercel: write the same two values in `public/rooftop/config.js`:
+     `window.ROOM_CFG = { url: 'https://YOUR-PROJECT.supabase.co', key: 'your-anon-or-publishable-key' };`
+3. Hours: **17:00 – 01:00** (Rome time), checked by the database. To change them: SQL Editor →
+   `update settings set value = '{"from":"17:00","to":"01:00"}' where key = 'room_hours';`
+4. Room service fee: the same as in the app (`room_fee`, now € 10). Table service (coperto) is NOT added to room orders.
+5. Dish photos: only **real photos of our dishes**. Put them in `public/rooftop/media/dishes/<dish code>.jpg` and add the code to the `PHOTOS` list at the top of `public/rooftop/room-order.js`. Without a photo the dish is shown as an elegant text line.
+6. Test: open the QR menu at 17:00 or later → **Order to your room** → order 1 coffee with your name → the tablets ring → **Decline** (so nothing is charged).

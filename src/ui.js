@@ -1,4 +1,4 @@
-import { $, $$, esc, eur, hhmm, roomLabel, dayKey, coverAmt } from './data.js';
+import { $, $$, esc, eur, hhmm, roomLabel, dayKey, coverAmt, isRoomOrder } from './data.js';
 import { t } from './i18n.js';
 
 // ---------- toast (with optional action like Undo) ----------
@@ -52,7 +52,7 @@ export async function copyText(txt, fallbackBox) {
 
 // An order in one common shape: {table, client, roomNo, building, waiter, items:[{it,qty,p,note,sec}], roomService, roomFee, note, total, closedAt}
 export function ticketText(o) {
-  let out = `TAVOLO ${o.table}\n`;
+  let out = isRoomOrder(o) ? `ORDINE IN CAMERA ${roomLabel(o)}\n` : `TAVOLO ${o.table}\n`;
   const w = [o.client, roomLabel(o) ? 'Camera ' + roomLabel(o) : ''].filter(Boolean).join(' · ');
   if (w) out += w + '\n';
   if (o.covers) out += `Coperti: ${o.covers}\n`;
@@ -73,7 +73,7 @@ export function receptionView(o) {
   $('.recv')?.remove();
   const el = document.createElement('div'); el.className = 'recv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Reception view');
   el.innerHTML = `<div class="in">
-    <div class="top"><div><div class="lbl">${t('receptionTable')}</div><h2>${esc(o.table)}</h2></div><button class="x" aria-label="${t('close')}">×</button></div>
+    <div class="top"><div><div class="lbl">${t('receptionTable')}</div><h2>${isRoomOrder(o) ? '🛎 ' + esc(roomLabel(o)) : esc(o.table)}</h2></div><button class="x" aria-label="${t('close')}">×</button></div>
     ${o.client ? `<div class="who">${esc(o.client)}</div>` : ''}
     ${roomLabel(o) ? `<div class="room">Camera ${esc(roomLabel(o))}</div>` : ''}${o.covers ? `<div class="covers">👥 ${o.covers} ${o.covers === 1 ? 'coperto' : 'coperti'}</div>` : ''}
     <ul>${o.items.map(l => `<li><b>${l.qty}×</b><span>${esc(l.it)}${l.note ? `<i>${esc(l.note)}</i>` : ''}</span><span class="num">${eur(l.qty * l.p)}</span></li>`).join('')}
@@ -98,7 +98,7 @@ export function printPreconto(o) {
   el.innerHTML = `<div class="pc">
     <div class="pc-h"><b>Ristorante Hotel Concordia</b><span>Fugari Bistrot · Rooftop</span></div>
     <div class="pc-t">PRECONTO <small>Pre-bill</small></div>
-    <div class="pc-m"><span>Tavolo <b>${esc(o.table)}</b></span><span>${when}</span></div>
+    <div class="pc-m"><span>${isRoomOrder(o) ? 'In camera · Room <b>' + esc(roomLabel(o)) + '</b>' : 'Tavolo <b>' + esc(o.table) + '</b>'}</span><span>${when}</span></div>
     ${o.client || roomLabel(o) ? `<div class="pc-m"><span>${esc(o.client || '')}</span><span>${roomLabel(o) ? 'Camera ' + esc(roomLabel(o)) : ''}</span></div>` : ''}
     ${o.covers || o.waiter ? `<div class="pc-m"><span>${o.covers ? `Coperti ${o.covers}` : ''}</span><span>${o.waiter ? 'Cameriere ' + esc(o.waiter) : ''}</span></div>` : ''}
     <div class="pc-sep"></div><table>${o.items.map(l => row(l.qty + '×', esc(l.it), eur(l.qty * l.p), l.qty > 1 ? `${l.qty} × ${eur(l.p)}` : '')).join('')}

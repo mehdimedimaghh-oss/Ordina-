@@ -26,6 +26,7 @@ export const S = {
   roof: LS.get('roof', { tables: [], chairs: {} }),
   rota: LS.get('rota', { months: {}, cells: {} }),   // monthly staff schedule from the database (copy kept for offline)   // physical rooftop tables + where the chairs are
   online: navigator.onLine, sync: 'idle', lastError: '',
+  rooms: [],   // room orders from the QR menu waiting for a waiter (never stored on the device)
 };
 
 const subs = new Set();
@@ -232,6 +233,13 @@ const loaders = {
       S.rota = { months, cells, range: [from, to], loadedAt: Date.now() }; persist(); emit();
     } catch { /* table not installed yet, or offline: the schedule comes from the app (schedule.js) / the saved copy */ }
   },
+  // guests' room orders from the QR menu that no one has answered yet (waiters' devices and owner)
+  async rooms() {
+    if (S.role !== 'staff' && S.role !== 'owner') return;
+    const { data, error } = await sb.from('room_requests').select('*').eq('status', 'new')
+      .gte('created_at', new Date(Date.now() - 12 * 3600e3).toISOString()).order('created_at');
+    if (!error) { S.rooms = data; emit(); }   // (error: the SQL of step 14 is not installed yet)
+  },
   async today() {
     const { data, error } = await sb.from('orders').select('*, order_lines(*)').eq('day', today()).order('closed_at', { ascending: false });
     if (!error) { S.today = data; S.todayLoadedAt = Date.now(); persist(); emit(); }
@@ -286,6 +294,7 @@ function subscribe() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'rooftop_tables' }, () => later('roof'))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_months' }, () => later('rota'))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_shifts' }, () => later('rota'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'room_requests' }, () => later('rooms'))
     .subscribe(status => {
       if (ch !== channel) return;   // an old connection that was replaced
       if (status !== 'SUBSCRIBED') console.info('[live]', status);
@@ -424,6 +433,8 @@ export const moveChairs = (from, to, n) => must(sb.rpc('chairs_move', { p_from: 
   .then(r => { S.roof = { ...S.roof, chairs: r }; persist(); emit(); return r; });
 export const ownerSetChairs = counts => must(sb.rpc('owner_set_chairs', { p_counts: counts })).then(r => { S.roof = { ...S.roof, chairs: r }; persist(); emit(); return r; });
 export const ownerSetRoofTable = (id, app, active) => must(sb.rpc('owner_set_rooftop_table', { p_id: id, p_app: app, p_active: active })).then(() => loaders.roof());
+export const confirmRoom = id => must(sb.rpc('room_request_confirm', { p_id: id, p_token: S.waiter?.token || null })).then(r => { loaders.rooms(); loaders.today(); loaders.stock(); return r; });
+export const declineRoom = (id, reason) => must(sb.rpc('room_request_decline', { p_id: id, p_reason: reason || '', p_token: S.waiter?.token || null })).then(r => { loaders.rooms(); return r; });
 export const markCharged = (id, on, by) => must(sb.rpc('mark_charged', { p_id: id, p_charged: on, p_by: by || 'Reception' })).then(r => { loaders.today(); return r; });
 export const setCoverFee = fee => must(sb.rpc('owner_set_cover_fee', { p_fee: fee })).then(r => { loaders.settings(); return r; });
 export const markChargedMany = (ids, by) => must(sb.rpc('mark_charged_many', { p_ids: ids, p_by: by || 'Reception' })).then(r => { loaders.today(); return r; });
