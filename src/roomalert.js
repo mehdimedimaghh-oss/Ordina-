@@ -55,24 +55,24 @@ function draw() {
   // the waiter just logged in with the PIN: show the waiting order again
   if (S.waiter && hiddenForPin && el) { el.hidden = false; hiddenForPin = false; }
   const sub = r.items.reduce((a, l) => a + l.qty * l.p, 0);
-  if (!el) { el = document.createElement('div'); el.className = 'recv recv-pop roomreq'; el.setAttribute('role', 'alertdialog'); }
-  if (!el.isConnected) document.body.appendChild(el);   // (a screen change removes the pop-ups: put it back)
-  el.innerHTML = `<div class="in">
-    <div class="top"><div><div class="lbl rq-blink">${r.test ? '🧪 TEST · ' : ''}🛎 ${t('roomOrderNew')}${list.length > 1 ? ` · ${list.indexOf(r) + 1}/${list.length}` : ''}</div>
-      <h2>${roomLine(r)}</h2></div><div class="rc-h num" style="font-size:22px">${hhmm(Date.parse(r.created_at))}</div></div>
-    <div class="who">${esc(r.client)}</div>
-    ${r.phone ? `<div class="meta">📞 <a href="tel:${esc(r.phone.replace(/[^\d+]/g, ''))}">${esc(r.phone)}</a></div>` : ''}
-    <ul>${r.items.map(l => `<li><b>${l.qty}×</b><span>${esc(l.it)}${l.note ? `<i>${esc(l.note)}</i>` : ''}</span><span class="num">${eur(l.qty * l.p)}</span></li>`).join('')}
-      <li><b>+</b><span>${t('roomService')}</span><span class="num">${eur(r.room_fee)}</span></li></ul>
-    ${r.note ? `<div class="note">“${esc(r.note)}”</div>` : ''}
-    <div class="grand"><span>${it ? 'Totale' : 'Total'}</span><b class="num">${eur(sub + Number(r.room_fee))}</b></div>
-    <div class="pay">${t('roomOrderNb')}</div>
-    <div class="meta">${t('roomOrderLang', { l: r.lang === 'en' ? 'English' : 'Italiano' })}</div>
-    <div class="actions" style="margin-top:18px">
-      ${list.length > 1 ? `<button class="btn" data-rq="next">${t('roomOrderNext')} →</button>` : ''}
+  if (!el) { el = document.createElement('div'); el.className = 'rqcard'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-label', t('roomOrderNew')); }
+  if (!el.isConnected) document.body.appendChild(el);   // (a screen change can remove pop-ups: put it back)
+  const named = r.client && !/^(ospite|guest)$/i.test(r.client.trim());
+  el.innerHTML = `<div class="rq-head"><span class="rq-dot"></span><b>${r.test ? '🧪 TEST · ' : ''}${t('roomOrderNew')}</b>
+      ${list.length > 1 ? `<span class="rq-count">${list.indexOf(r) + 1}/${list.length}</span>` : ''}<span class="rq-time">${hhmm(Date.parse(r.created_at))}</span></div>
+    <div class="rq-room"><span class="rq-num">${esc(r.room_no)}</span><span class="rq-bld ${r.building === 'DEP' ? 'dep' : ''}">${esc(BLD[r.building] || r.building || '—')}</span></div>
+    ${named ? `<div class="rq-who">${esc(r.client)}</div>` : ''}
+    ${r.phone ? `<div class="rq-meta">📞 <a href="tel:${esc(r.phone.replace(/[^\d+]/g, ''))}">${esc(r.phone)}</a></div>` : ''}
+    <ul class="rq-list">${r.items.map(l => `<li><span class="q">${l.qty}×</span><span class="n">${esc(l.it)}${l.note ? `<small>${esc(l.note)}</small>` : ''}</span><span class="p">${eur(l.qty * l.p)}</span></li>`).join('')}
+      <li class="fee"><span class="q">+</span><span class="n">${t('roomService')}</span><span class="p">${eur(r.room_fee)}</span></li></ul>
+    ${r.note ? `<div class="rq-note">“${esc(r.note)}”</div>` : ''}
+    <div class="rq-tot"><span>${it ? 'Totale' : 'Total'}</span><b>${eur(sub + Number(r.room_fee))}</b></div>
+    <div class="rq-pay">${t('roomOrderNb')} · ${r.lang === 'en' ? 'EN' : 'IT'}</div>
+    <div class="rq-act">
       <button class="btn" data-rq="hide">${t('roomOrderLater')}</button>
-      <button class="btn danger" data-rq="no">✗ ${t('roomOrderDecline')}</button>
-      ${needPin ? `<button class="btn primary" data-rq="pin">🔑 ${t('roomOrderPin')}</button>` : `<button class="btn primary" data-rq="yes">✓ ${t('roomOrderConfirm')}</button>`}</div></div>`;
+      ${list.length > 1 ? `<button class="btn" data-rq="next">${t('roomOrderNext')} →</button>` : ''}
+      <button class="btn rq-no" data-rq="no">✗ ${t('roomOrderDecline')}</button>
+      ${needPin ? `<button class="btn primary rq-yes" data-rq="pin">🔑 ${t('roomOrderPin')}</button>` : `<button class="btn primary rq-yes" data-rq="yes">✓ ${t('roomOrderConfirm')}</button>`}</div>`;
   if (fresh) el.hidden = false;   // a new request always comes back on screen
   const hide = () => { list.forEach(x => silenced.add(x.id)); el.hidden = true; stopRing(); badge(); };
   const pin = el.querySelector('[data-rq="pin"]'); if (pin) pin.onclick = () => { hiddenForPin = true; hide(); };

@@ -107,3 +107,16 @@ html.ro-lock, html.ro-lock body { overflow: hidden }
 @keyframes roSpin{to{transform:rotate(360deg)}}
 @keyframes roSwing{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}}
 @media (prefers-reduced-motion:reduce){.ro-cta,.ro-ring,.ro-spin,.ro-state.new .ro-sic svg{animation:none}}
+
+/* building: one tap · room number big · the warning before sending */
+.ro-lbl{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.ro-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:-4px}
+.ro-seg button{padding:15px 10px;border-radius:14px;border:1px solid rgba(231,199,126,.3);background:rgba(0,0,0,.25);color:#fff;font-size:15.5px;font-weight:600;transition:all .25s}
+.ro-seg button.on{background:#E7C77E;color:#17122b;border-color:transparent;box-shadow:0 6px 18px rgba(231,199,126,.25)}
+.ro-form input.ro-big{font-size:26px;font-family:Marcellus,serif;letter-spacing:.08em;text-align:center;padding:12px}
+.ro-warn{margin:14px 0 0;padding:14px 16px;border-radius:16px;background:rgba(242,164,60,.1);border:1px solid rgba(242,164,60,.5);font-size:14px;line-height:1.5;color:rgba(255,255,255,.9)}
+.ro-warn b{color:#F6C27A;font-weight:600}
+.ro-warn p{margin-top:6px}
+.ro-agree{display:flex;align-items:flex-start;gap:10px;margin-top:12px;padding:12px;border-radius:12px;background:rgba(0,0,0,.25);font-weight:600;font-size:15px;cursor:pointer}
+.ro-agree input{width:22px;height:22px;flex:none;accent-color:#E7C77E;margin-top:1px}
+.ro-go.dim{opacity:.5}

@@ -35,7 +35,8 @@ const PHOTOS = [
       closedP: 'Il servizio in camera è disponibile ogni giorno dalle {f} alle {t}. Ti aspettiamo!', soldOut: 'Esaurito',
       add: 'Aggiungi', view: 'Il tuo ordine', items: '{n} articoli', item1: '1 articolo', back: 'Menu', yourOrder: 'Il tuo ordine',
       sub: 'Subtotale', fee: 'Servizio in camera', total: 'Totale', nb: '<b>N.B.</b> Tutti i costi vengono <b>addebitati sulla tua camera</b>. Paghi comodamente al <b>check-out</b>.',
-      room: 'Camera', bld: 'Edificio', name: 'Cognome (sul documento)', phone: 'Telefono (facoltativo)', note: 'Note per la cucina (allergie, senza…)',
+      room: 'Numero camera', bld: 'Dove alloggi?', name: 'Cognome (facoltativo)', e_bad_bld: 'Scegli Hotel Concordia o Dependance.', phone: '',
+      warnH: 'Prima di inviare', warn: 'Il tuo ordine arriva <b>subito in cucina</b> e viene <b>addebitato sulla camera {room}</b>. Invia solo se vuoi davvero ordinare. Hai inviato per errore o per scherzo? <b>Chiama subito la reception</b>, altrimenti l’ordine ti verrà addebitato. L’hotel non è responsabile per gli ordini inviati per scherzo.', agree: 'Ho capito: voglio ordinare davvero', e_agree: 'Conferma che vuoi ordinare davvero (spunta la casella).', guest: 'Ospite', note: 'Note per la cucina (allergie, senza…)',
       send: 'Invia l’ordine · {t}', sending: 'Invio…', dishNote: 'Nota', remove: 'Togli',
       waitH: 'Ordine inviato', waitP: 'Aspetta un momento: un nostro cameriere sta confermando il tuo ordine.',
       slowP: 'Ci vuole più del solito? Chiama la reception dal telefono della camera.',
@@ -54,7 +55,8 @@ const PHOTOS = [
       closedP: 'Room service is available every day from {f} to {t}. See you later!', soldOut: 'Sold out',
       add: 'Add', view: 'Your order', items: '{n} items', item1: '1 item', back: 'Menu', yourOrder: 'Your order',
       sub: 'Subtotal', fee: 'Room service', total: 'Total', nb: '<b>Please note:</b> all costs are <b>charged to your room</b>. You pay at <b>check-out</b>.',
-      room: 'Room', bld: 'Building', name: 'Surname (as on your ID)', phone: 'Phone (optional)', note: 'Notes for the kitchen (allergies, no…)',
+      room: 'Room number', bld: 'Where are you staying?', name: 'Surname (optional)', e_bad_bld: 'Choose Hotel Concordia or Dependance.', phone: '',
+      warnH: 'Before you send', warn: 'Your order goes <b>straight to the kitchen</b> and is <b>charged to room {room}</b>. Only send it if you really want to order. Sent it by mistake or as a joke? <b>Call reception immediately</b>, otherwise the order will be charged to you. The hotel is not responsible for orders sent as a joke.', agree: 'I understand: I really want to order', e_agree: 'Please confirm you really want to order (tick the box).', guest: 'Guest', note: 'Notes for the kitchen (allergies, no…)',
       send: 'Send order · {t}', sending: 'Sending…', dishNote: 'Note', remove: 'Remove',
       waitH: 'Order sent', waitP: 'One moment please: one of our waiters is confirming your order.',
       slowP: 'Taking longer than usual? Please call reception from your room phone.',
@@ -96,7 +98,8 @@ const PHOTOS = [
   const qBld = ['HCO', 'DEP'].includes((qs.get('b') || '').toUpperCase()) ? qs.get('b').toUpperCase() : '';
   let menu = null, hours = { from: '17:00', to: '01:00' }, roomFee = 10, open = localOpen(hours);
   let cart = ls.get('cart', {});            // id → {qty, note}
-  let form = ls.get('form', { room: qRoom, bld: qBld || 'HCO', name: '', phone: '', note: '' });
+  let form = ls.get('form', { room: qRoom, bld: qBld, name: '', note: '' });
+  let agree = false;   // the guest must tick "I really want to order" every time
   if (qRoom) form.room = qRoom; if (qBld) form.bld = qBld;
   let last = ls.get('last', null);          // {uid, at, room}
   let view = 'menu', sec = null, sending = false, err = '', pollT = null, status = null;
@@ -181,13 +184,15 @@ const PHOTOS = [
       <div class="ro-sum ro-tot"><span>${esc(T('total'))}</span><span>${eur(sub + roomFee)}</span></div></div>
       <div class="ro-nb">${T('nb')}</div>
       <div class="ro-card ro-form">
-        <div class="ro-row"><label>${esc(T('room'))}<input id="roRoom" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(form.room)}"></label>
-          <label>${esc(T('bld'))}<select id="roBld">${Object.entries(BLD).map(([k, v]) => `<option value="${k}" ${form.bld === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label></div>
+        <div class="ro-lbl">${esc(T('bld'))}</div>
+        <div class="ro-seg" role="radiogroup">${Object.entries(BLD).map(([k, v]) => `<button type="button" role="radio" aria-checked="${form.bld === k}" class="${form.bld === k ? 'on' : ''}" data-bld="${k}">${esc(v)}</button>`).join('')}</div>
+        <label>${esc(T('room'))}<input id="roRoom" class="ro-big" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(form.room)}" placeholder="101"></label>
         <label>${esc(T('name'))}<input id="roName" autocomplete="family-name" maxlength="60" value="${esc(form.name)}"></label>
-        <label>${esc(T('phone'))}<input id="roPhone" type="tel" autocomplete="tel" maxlength="30" value="${esc(form.phone)}"></label>
         <label>${esc(T('note'))}<textarea id="roNote" maxlength="300" rows="2">${esc(form.note)}</textarea></label></div>
+      <div class="ro-warn"><b>⚠️ ${esc(T('warnH'))}</b><p>${T('warn', { room: esc(form.room || '…') })}</p>
+        <label class="ro-agree"><input type="checkbox" id="roAgree" ${agree ? 'checked' : ''}><span>${esc(T('agree'))}</span></label></div>
       ${err ? `<p class="ro-err" role="alert">${esc(err)}</p>` : ''}<div class="ro-pad"></div></div>
-      <div class="ro-bar"><button class="ro-go gold" data-a="send" ${sending ? 'disabled' : ''}><span>${esc(sending ? T('sending') : T('send', { t: eur(sub + roomFee) }))}</span></button></div>`;
+      <div class="ro-bar"><button class="ro-go gold${sending || !agree ? ' dim' : ''}" data-a="send" ${sending ? 'disabled' : ''}><span>${esc(sending ? T('sending') : T('send', { t: eur(sub + roomFee) }))}</span></button></div>`;
   }
 
   function drawSent() {
@@ -231,8 +236,10 @@ const PHOTOS = [
       if (cur && cur.dataset.sec !== sec) { sec = cur.dataset.sec; sh.querySelectorAll('.ro-tab').forEach(x => { const on = x.dataset.sec === sec; x.classList.toggle('on', on); if (on) x.scrollIntoView({ inline: 'center', block: 'nearest' }); }); }
     };
     const f = (id, k, up) => { const i = $id(id); if (i) i.oninput = () => { form[k] = up ? i.value.toUpperCase() : i.value; save(); }; };
-    f('roRoom', 'room', true); f('roName', 'name'); f('roPhone', 'phone'); f('roNote', 'note');
-    const b = $id('roBld'); if (b) b.onchange = () => { form.bld = b.value; save(); };
+    f('roName', 'name'); f('roNote', 'note');
+    const rm = $id('roRoom'); if (rm) rm.oninput = () => { form.room = rm.value.toUpperCase(); save(); const w = sh.querySelector('.ro-warn p'); if (w) w.innerHTML = T('warn', { room: esc(form.room || '…') }); };
+    sh.querySelectorAll('[data-bld]').forEach(x => { x.onclick = () => { form.bld = x.dataset.bld; save(); sh.querySelectorAll('[data-bld]').forEach(y => { const on = y === x; y.classList.toggle('on', on); y.setAttribute('aria-checked', on); }); }; });
+    const ag = $id('roAgree'); if (ag) ag.onchange = () => { agree = ag.checked; const g = sh.querySelector('[data-a="send"]'); if (g) g.classList.toggle('dim', !agree); };
   }
 
   function act(a) {
@@ -254,14 +261,15 @@ const PHOTOS = [
     if (sending) return;
     form.room = form.room.trim().toUpperCase(); form.name = form.name.trim();
     if (!/^[A-Z0-9-]{1,6}$/.test(form.room)) { err = T('e_bad_room'); draw(); $id('roRoom')?.focus(); return; }
-    if (form.name.length < 2) { err = T('e_bad_name'); draw(); $id('roName')?.focus(); return; }
+    if (!BLD[form.bld]) { err = T('e_bad_bld'); draw(); return; }
+    if (!agree) { err = T('e_agree'); draw(); $id('roAgree')?.focus(); return; }
     sending = true; err = ''; draw();
     try {
-      const r = await rpc('guest_order', { p: { test: TEST, room: form.room, building: form.bld, client: form.name, phone: form.phone, note: form.note, lang: L(),
+      const r = await rpc('guest_order', { p: { test: TEST, room: form.room, building: form.bld, client: form.name.length >= 2 ? form.name : T('guest'), phone: '', note: form.note, lang: L(),
         items: lines().map(l => ({ id: l.id, qty: l.qty, note: l.note || '' })) } });
       last = { uid: r.uid, at: Date.now(), room: form.room }; ls.set('last', last);
       status = { status: 'new', items: lines().map(l => ({ it: l.m.it, en: l.m.en, qty: l.qty, p: l.m.p })), total: r.total, roomFee: r.roomFee };
-      cart = {}; save(); view = 'sent'; sending = false; draw(); drawCta(); poll();
+      cart = {}; agree = false; save(); view = 'sent'; sending = false; draw(); drawCta(); poll();
     } catch (e) {
       sending = false; err = errText(e.message); draw();
       if (/sold_out|gone/.test(e.message)) load(true);
