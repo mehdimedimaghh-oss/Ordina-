@@ -17,6 +17,8 @@ const PHOTOS = [
   if (!CFG || !CFG.url || !CFG.key) return;   // not set up: the menu stays as it is
   const API = CFG.url.replace(/\/+$/, '') + '/rest/v1/rpc/';
   const HAS_PHOTO = new Set(PHOTOS);
+  // new Supabase keys (sb_publishable_…) go only in "apikey"; the old anon keys (eyJ…) also as Bearer
+  const HEADERS = { apikey: CFG.key, 'Content-Type': 'application/json', ...(CFG.key.startsWith('eyJ') ? { Authorization: 'Bearer ' + CFG.key } : {}) };
 
   const SECS = [
     ['giorno', 'Piatto del giorno', 'Dish of the day'], ['primi', 'Primi piatti', 'First courses'], ['secondi', 'Secondi piatti', 'Main courses'],
@@ -77,7 +79,7 @@ const PHOTOS = [
   async function rpc(fn, body) {
     let res;
     try {
-      res = await fetch(API + fn, { method: 'POST', headers: { apikey: CFG.key, Authorization: 'Bearer ' + CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+      res = await fetch(API + fn, { method: 'POST', headers: HEADERS, body: JSON.stringify(body || {}) });
     } catch { throw new Error('net'); }
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error((data && data.message) || 'net');
