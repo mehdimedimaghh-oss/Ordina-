@@ -99,7 +99,7 @@ ok(cartTxt.includes('Room service') && cartTxt.includes('10,00') && cartTxt.incl
 ok(/charged to your room/i.test(cartTxt) && /check-out/i.test(cartTxt), 'N.B.: everything charged to the room, pay at check-out');
 ok((await guest.p.inputValue('#roRoom')) === '204', 'room number filled in from the QR code');
 ok(!(await guest.p.isVisible('#roPhone')), 'no phone field');
-ok(/joke/i.test(cartTxt) && /call reception immediately/i.test(cartTxt), 'warning: sent as a joke → call reception immediately or it is charged');
+ok(/by mistake/i.test(cartTxt) && /call reception immediately/i.test(cartTxt) && !/joke/i.test(cartTxt), 'warning: sent by mistake → call reception immediately or it is charged');
 await guest.p.click('[data-a="send"]');
 ok(await until(async () => (await guest.p.textContent('.ro-err')).includes('Dependance')), 'building not chosen → asks for it');
 await guest.p.click('[data-bld="HCO"]');
