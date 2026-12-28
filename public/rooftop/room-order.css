@@ -1,6 +1,7 @@
 /* In-Room Dining (room-order.js) — same colours and fonts as the rooftop menu */
 html.ro-lock, html.ro-lock body { overflow: hidden }
 
+.ro-cta[hidden]{display:none}
 .ro-cta{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);
   display:flex;align-items:center;gap:12px;padding:10px 20px 10px 12px;border-radius:999px;
   background:linear-gradient(135deg,#F4DFA6,#E7C77E 45%,#C9A255);color:#17122b;border:1px solid rgba(255,255,255,.5);

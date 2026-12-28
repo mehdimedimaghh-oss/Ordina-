@@ -20,6 +20,26 @@ const NEVER = `update settings set value='{"from":"03:00","to":"03:00:01"}' wher
 
 sql(`delete from room_requests; delete from orders where source='room'; delete from stock where item_id in ('carbonara','tiramisu')`);
 sql(ALWAYS);
+const LIVE = on => sql(`update settings set value='${on}' where key='room_orders_live'`);
+
+console.log('0. Switched OFF (as installed): guests do not see it, the secret test link works');
+{
+  ok(sql(`select value::text from settings where key='room_orders_live'`) === 'false', 'installed switched OFF');
+  ok((await rpc('guest_order', { p: { room: '401', client: 'Test', items: [{ id: 'tiramisu', qty: 1 }] } })).j?.message === 'off', 'OFF: a normal order is refused');
+  sql(NEVER);
+  const tst = await rpc('guest_order', { p: { test: true, room: '401', client: 'Test', items: [{ id: 'tiramisu', qty: 1 }] } });
+  ok(tst.status === 200, 'OFF and outside the hours: a TEST order works');
+  ok(sql(`select test from room_requests`) === 't', 'saved as a test');
+  sql(ALWAYS); sql(`delete from room_requests`);
+  const b0 = await chromium.launch(), pg = await (await b0.newContext({ ...devices['iPhone 13'] })).newPage();
+  await pg.goto(APP + '/rooftop/?room=401'); await pg.waitForTimeout(2500);
+  ok(!(await pg.isVisible('.ro-cta')), 'OFF: guests see no button on the QR menu');
+  await pg.goto(APP + '/rooftop/?room=401&prova=1');
+  ok(await until(() => pg.isVisible('.ro-cta')), 'OFF: the secret test link (&prova=1) shows the button');
+  ok((await pg.textContent('.ro-cta')).includes('🧪'), 'test button is marked 🧪');
+  await b0.close();
+}
+LIVE(true);
 
 console.log('1. Database rules (no login)');
 {
@@ -145,6 +165,7 @@ ok(await until(() => g2.p.isVisible('.ro-cta.closed')), 'outside 17:00–01:00 t
 await g2.p.click('.ro-cta');
 ok(await until(async () => (await g2.p.textContent('.ro-sheet')).includes('cucina ora è chiusa')), 'tapping it explains the kitchen is closed (Italian)');
 sql(`update settings set value='{"from":"17:00","to":"01:00"}' where key='room_hours'`);
+LIVE(false);
 
 ok(!errors.length, 'no errors in the pages' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();

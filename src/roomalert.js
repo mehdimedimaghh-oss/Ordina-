@@ -58,7 +58,7 @@ function draw() {
   if (!el) { el = document.createElement('div'); el.className = 'recv recv-pop roomreq'; el.setAttribute('role', 'alertdialog'); }
   if (!el.isConnected) document.body.appendChild(el);   // (a screen change removes the pop-ups: put it back)
   el.innerHTML = `<div class="in">
-    <div class="top"><div><div class="lbl rq-blink">🛎 ${t('roomOrderNew')}${list.length > 1 ? ` · ${list.indexOf(r) + 1}/${list.length}` : ''}</div>
+    <div class="top"><div><div class="lbl rq-blink">${r.test ? '🧪 TEST · ' : ''}🛎 ${t('roomOrderNew')}${list.length > 1 ? ` · ${list.indexOf(r) + 1}/${list.length}` : ''}</div>
       <h2>${roomLine(r)}</h2></div><div class="rc-h num" style="font-size:22px">${hhmm(Date.parse(r.created_at))}</div></div>
     <div class="who">${esc(r.client)}</div>
     ${r.phone ? `<div class="meta">📞 <a href="tel:${esc(r.phone.replace(/[^\d+]/g, ''))}">${esc(r.phone)}</a></div>` : ''}

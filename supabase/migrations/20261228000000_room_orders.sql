@@ -10,6 +10,10 @@
 --     total, to charge at check-out. Or "Decline" (e.g. sold out).
 --   · The guest sees the answer on the phone.
 --
+-- OFF for guests until you switch it on (test first with the secret link …/rooftop/?room=101&prova=1):
+--   switch ON :  update settings set value = 'true'  where key = 'room_orders_live';
+--   switch OFF:  update settings set value = 'false' where key = 'room_orders_live';
+--
 -- Safe to run on the live database: it only ADDS a table and functions.
 -- Orders, menu, prices and stock are not changed.
 -- =====================================================================
@@ -31,8 +35,10 @@ create table if not exists public.room_requests (
   decided_at   timestamptz,
   decided_by   text not null default '',
   reason       text not null default '',
-  order_id     bigint references public.orders(id) on delete set null
+  order_id     bigint references public.orders(id) on delete set null,
+  test         boolean not null default false   -- sent with the secret test link
 );
+alter table public.room_requests add column if not exists test boolean not null default false;
 create index if not exists room_requests_new on public.room_requests(created_at) where status = 'new';
 
 alter table public.room_requests enable row level security;
@@ -41,8 +47,13 @@ create policy "staff reads room requests" on public.room_requests for select to 
 revoke all on public.room_requests from anon;
 
 -- opening hours for room orders: settings 'room_hours' = {"from":"17:00","to":"01:00"} (Rome time)
-insert into public.settings(key, value) values ('room_hours', '{"from":"17:00","to":"01:00"}')
+insert into public.settings(key, value) values ('room_hours', '{"from":"17:00","to":"01:00"}'), ('room_orders_live', 'false')
 on conflict (key) do nothing;
+
+create or replace function public.room_live() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select (value #>> '{}')::boolean from public.settings where key = 'room_orders_live'), false)
+$$;
 
 create or replace function public.room_open() returns boolean
 language plpgsql stable security definer set search_path = public as $$
@@ -72,6 +83,7 @@ create or replace function public.guest_menu() returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'open', public.room_open(),
+    'live', public.room_live(),
     'hours', coalesce((select value from public.settings where key = 'room_hours'), '{"from":"17:00","to":"01:00"}'),
     'roomFee', coalesce((select (value #>> '{}')::numeric from public.settings where key = 'room_fee'), 10),
     'items', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'sec', r.section, 'it', r.name_it, 'en', r.name_en,
@@ -89,10 +101,12 @@ declare
   v_phone text := left(trim(coalesce(p->>'phone', '')), 30);
   v_note text := left(trim(coalesce(p->>'note', '')), 300);
   v_lang text := case when p->>'lang' = 'en' then 'en' else 'it' end;
+  v_test boolean := coalesce(p->>'test', '') = 'true';
   v_items jsonb := '[]'; v_total numeric := 0; v_fee numeric; v_n int := 0;
   l jsonb; r record; q int; v_uid uuid;
 begin
-  if not public.room_open() then raise exception 'closed' using errcode = 'P0001'; end if;
+  if not public.room_live() and not v_test then raise exception 'off' using errcode = 'P0001'; end if;
+  if not public.room_open() and not v_test then raise exception 'closed' using errcode = 'P0001'; end if;   -- a test works at any hour
   if v_room !~ '^[A-Z0-9-]{1,6}$' then raise exception 'bad_room' using errcode = 'P0001'; end if;
   if length(v_client) < 2 or length(v_client) > 60 then raise exception 'bad_name' using errcode = 'P0001'; end if;
   if jsonb_typeof(p->'items') <> 'array' or jsonb_array_length(p->'items') = 0 then raise exception 'empty' using errcode = 'P0001'; end if;
@@ -121,8 +135,8 @@ begin
   if v_n > 40 then raise exception 'too_many' using errcode = 'P0001'; end if;
 
   v_fee := coalesce((select (value #>> '{}')::numeric from public.settings where key = 'room_fee'), 10);
-  insert into public.room_requests(room_no, building, client, phone, note, lang, items, room_fee, total)
-  values (v_room, v_bld, v_client, v_phone, v_note, v_lang, v_items, v_fee, v_total + v_fee)
+  insert into public.room_requests(room_no, building, client, phone, note, lang, items, room_fee, total, test)
+  values (v_room, v_bld, v_client, v_phone, v_note, v_lang, v_items, v_fee, v_total + v_fee, v_test)
   returning uid into v_uid;
   return jsonb_build_object('ok', true, 'uid', v_uid, 'total', v_total + v_fee, 'roomFee', v_fee);
 end $$;
@@ -148,7 +162,7 @@ begin
   v_name := coalesce(w.name, case when public.is_owner() then 'Owner' else '' end);
   o := jsonb_build_object('uid', 'room-' || r.uid, 'table', 0, 'client', r.client, 'roomNo', r.room_no, 'building', r.building,
          'roomService', true, 'roomFee', r.room_fee, 'closedAt', extract(epoch from now()) * 1000,
-         'note', trim('Ordine dalla camera (QR)' || case when r.phone <> '' then ' · Tel ' || r.phone else '' end
+         'note', trim(case when r.test then '🧪 PROVA (da cancellare) · ' else '' end || 'Ordine dalla camera (QR)' || case when r.phone <> '' then ' · Tel ' || r.phone else '' end
                       || case when r.note <> '' then ' · ' || r.note else '' end),
          'items', (select coalesce(jsonb_agg(jsonb_build_object('id', x->>'id', 'it', x->>'it', 'sec', x->>'sec', 'qty', (x->>'qty')::int,
                                                                   'p', (x->>'p')::numeric, 'note', x->>'note')), '[]')
@@ -182,10 +196,10 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
-revoke all on function public.room_open() from public;
+revoke all on function public.room_open(), public.room_live() from public;
 revoke all on function public.guest_menu(), public.guest_order(jsonb), public.guest_order_status(uuid) from public;
 revoke all on function public.room_request_confirm(bigint, uuid), public.room_request_decline(bigint, text, uuid) from public, anon;
-grant execute on function public.room_open(), public.guest_menu(), public.guest_order(jsonb), public.guest_order_status(uuid) to anon, authenticated;
+grant execute on function public.room_open(), public.room_live(), public.guest_menu(), public.guest_order(jsonb), public.guest_order_status(uuid) to anon, authenticated;
 grant execute on function public.room_request_confirm(bigint, uuid), public.room_request_decline(bigint, text, uuid) to authenticated;
 
 -- live: waiters' devices ring as soon as a request arrives

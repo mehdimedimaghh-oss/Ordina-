@@ -195,4 +195,8 @@ On each device, open the website link once:
    `update settings set value = '{"from":"17:00","to":"01:00"}' where key = 'room_hours';`
 4. Room service fee: the same as in the app (`room_fee`, now € 10). Table service (coperto) is NOT added to room orders.
 5. Dish photos: only **real photos of our dishes**. Put them in `public/rooftop/media/dishes/<dish code>.jpg` and add the code to the `PHOTOS` list at the top of `public/rooftop/room-order.js`. Without a photo the dish is shown as an elegant text line.
-6. Test: open the QR menu at 17:00 or later → **Order to your room** → order 1 coffee with your name → the tablets ring → **Decline** (so nothing is charged).
+6. It is installed **switched OFF**: guests do not see the button. Test first with the secret link
+   **`<your app address>/rooftop/?room=101&prova=1`** (works at any hour; the button and the waiters' card show 🧪 TEST).
+   Confirmed tests are saved with the note "🧪 PROVA (da cancellare)": delete them in the history afterwards, or press **Decline**.
+7. Switch ON for guests: SQL Editor → `update settings set value = 'true' where key = 'room_orders_live';`
+   Switch OFF again: the same with `'false'`.

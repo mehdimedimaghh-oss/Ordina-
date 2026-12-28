@@ -42,7 +42,7 @@ const PHOTOS = [
       e_closed: 'La cucina ora è chiusa: il servizio in camera è dalle {f} alle {t}.', e_bad_room: 'Scrivi il numero della camera.', e_bad_name: 'Scrivi il tuo cognome.',
       e_empty: 'Il carrello è vuoto.', e_wait: 'Hai già un ordine in attesa di conferma. Aspetta un momento o chiama la reception.',
       e_busy: 'In questo momento abbiamo molti ordini: riprova tra qualche minuto.', e_sold_out: 'Purtroppo «{x}» è appena finito: toglilo dal carrello.',
-      e_gone: 'Un piatto non è più disponibile: aggiorna il menu.', e_net: 'Connessione assente. Riprova.', e_too_many: 'Troppi articoli in un ordine.',
+      e_off: 'Il servizio in camera non è ancora attivo.', e_gone: 'Un piatto non è più disponibile: aggiorna il menu.', e_net: 'Connessione assente. Riprova.', e_too_many: 'Troppi articoli in un ordine.',
       cartEmpty: 'Il carrello è vuoto: aggiungi qualcosa dal menu.', photosSoon: '',
       at: 'Inviato alle {t}', ref: 'Ordine n.',
     },
@@ -61,7 +61,7 @@ const PHOTOS = [
       e_closed: 'The kitchen is closed now: room service is from {f} to {t}.', e_bad_room: 'Please write your room number.', e_bad_name: 'Please write your surname.',
       e_empty: 'Your order is empty.', e_wait: 'You already have an order waiting for confirmation. Please wait a moment or call reception.',
       e_busy: 'We have many orders right now: please try again in a few minutes.', e_sold_out: 'Sorry, «{x}» just sold out: please remove it.',
-      e_gone: 'A dish is no longer available: please refresh the menu.', e_net: 'No connection. Please try again.', e_too_many: 'Too many items in one order.',
+      e_off: 'Room service is not available yet.', e_gone: 'A dish is no longer available: please refresh the menu.', e_net: 'No connection. Please try again.', e_too_many: 'Too many items in one order.',
       cartEmpty: 'Your order is empty: add something from the menu.', photosSoon: '',
       at: 'Sent at {t}', ref: 'Order no.',
     },
@@ -90,6 +90,7 @@ const PHOTOS = [
   /* ---------- state ---------- */
   const qs = new URLSearchParams(location.search);
   const qRoom = (qs.get('room') || '').trim().toUpperCase();
+  const TEST = qs.get('prova') === '1' || qs.get('test') === '1';   // secret test link: works before it is switched on, at any hour
   const qBld = ['HCO', 'DEP'].includes((qs.get('b') || '').toUpperCase()) ? qs.get('b').toUpperCase() : '';
   let menu = null, hours = { from: '17:00', to: '01:00' }, roomFee = 10, open = localOpen(hours);
   let cart = ls.get('cart', {});            // id → {qty, note}
@@ -100,12 +101,13 @@ const PHOTOS = [
 
   /* ---------- CTA on the page ---------- */
   const cta = document.createElement('button');
-  cta.className = 'ro-cta'; cta.type = 'button';
+  cta.className = 'ro-cta'; cta.type = 'button'; cta.hidden = true;   // shown only when the database answers and it is switched on
   document.body.appendChild(cta);
   function drawCta() {
     const n = Object.values(cart).reduce((a, c) => a + c.qty, 0);
+    cta.hidden = !menu || (!menu.live && !TEST);
     cta.classList.toggle('closed', !open);
-    cta.innerHTML = `<span class="ro-bell" aria-hidden="true">${BELL}</span><span class="ro-ct"><b>${esc(T('cta'))}</b><small>${esc(open ? T('ctaSub', { h: `${hm(hours.from)} – ${hm(hours.to)}` }) : T('ctaClosed', { f: hm(hours.from) }))}</small></span>${n && open ? `<span class="ro-n">${n}</span>` : ''}`;
+    cta.innerHTML = `<span class="ro-bell" aria-hidden="true">${BELL}</span><span class="ro-ct"><b>${TEST ? '🧪 ' : ''}${esc(T('cta'))}</b><small>${esc(open ? T('ctaSub', { h: `${hm(hours.from)} – ${hm(hours.to)}` }) : T('ctaClosed', { f: hm(hours.from) }))}</small></span>${n && open ? `<span class="ro-n">${n}</span>` : ''}`;
   }
   cta.onclick = () => { view = last && !status?.done ? 'sent' : 'menu'; openSheet(); };
 
@@ -253,7 +255,7 @@ const PHOTOS = [
     if (form.name.length < 2) { err = T('e_bad_name'); draw(); $id('roName')?.focus(); return; }
     sending = true; err = ''; draw();
     try {
-      const r = await rpc('guest_order', { p: { room: form.room, building: form.bld, client: form.name, phone: form.phone, note: form.note, lang: L(),
+      const r = await rpc('guest_order', { p: { test: TEST, room: form.room, building: form.bld, client: form.name, phone: form.phone, note: form.note, lang: L(),
         items: lines().map(l => ({ id: l.id, qty: l.qty, note: l.note || '' })) } });
       last = { uid: r.uid, at: Date.now(), room: form.room }; ls.set('last', last);
       status = { status: 'new', items: lines().map(l => ({ it: l.m.it, en: l.m.en, qty: l.qty, p: l.m.p })), total: r.total, roomFee: r.roomFee };
@@ -282,18 +284,18 @@ const PHOTOS = [
     if (!force && menu && Date.now() - loadedAt < 60e3) return;
     try {
       const r = await rpc('guest_menu');
-      menu = r; loadedAt = Date.now(); hours = r.hours || hours; roomFee = Number(r.roomFee ?? 10); open = !!r.open; err = '';
+      menu = r; loadedAt = Date.now(); hours = r.hours || hours; roomFee = Number(r.roomFee ?? 10); open = !!r.open || TEST; err = '';
       // dishes that disappeared or sold out leave the cart
       for (const id of Object.keys(cart)) { const m = byId(id); if (!m || m.out) delete cart[id]; }
       save();
-    } catch { err = T('e_net'); open = localOpen(hours); }
+    } catch { err = T('e_net'); open = localOpen(hours) || TEST; }
     drawCta(); draw();
   }
 
   // the language button of the menu changes <html lang>: draw again
   new MutationObserver(() => { drawCta(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   // open/closed changes by itself at 17:00 and 01:00
-  setInterval(() => { const o = localOpen(hours); if (o !== open) load(true); }, 60e3);
+  setInterval(() => { const o = localOpen(hours) || TEST; if (o !== open) load(true); }, 60e3);
 
   /* ---------- icons ---------- */
   var BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16"/><path d="M5.5 17a6.5 6.5 0 0 1 13 0"/><path d="M12 8V6.5"/><path d="M10.5 6.5h3"/><path d="M3 20h18"/></svg>';
